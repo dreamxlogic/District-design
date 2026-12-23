@@ -15,3 +15,9 @@
 @media(max-width:1100px){.categories{padding:0 9px 11px}}
 .detail-select{width:100%;border:1px solid #dddcd6;border-radius:9px;padding:11px 9px;background:#f7f7f4;color:#33392f;font-size:13px}
 .field-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#575e53;margin:10px 0 6px}.field-label span{font-variant-numeric:tabular-nums;color:#777e70}.mount-controls .range{margin:0 0 5px}
+html,body{overscroll-behavior:none}
+#studio,#studio *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#studio input[type=text],#catalogSearch,#studio textarea{-webkit-user-select:text;user-select:text}
+#studio img{-webkit-user-drag:none;pointer-events:none}
+.canvas-host,.canvas-host canvas{touch-action:none;overscroll-behavior:contain}
+.catalog-grid,.inspector-body{overscroll-behavior:contain}

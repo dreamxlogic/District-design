@@ -123,3 +123,13 @@ test('surface props stay on a tabletop and avoid other attached props',()=>{
  assert.equal(P.obstruction(a,[b],false),'occupied');
  assert.equal(P.obstruction(a,[b],true),null);
 });
+test('walk camera stays inside the room and below the ceiling after extreme movement',async()=>{
+ const {constrainWalk}=await import('../src/cameraBounds.js');
+ for(const sign of [-1,1]){
+  const camera=new THREE.PerspectiveCamera(),target=new THREE.Vector3(sign*90,sign*90,sign*90);
+  camera.position.set(sign*80,sign*80,sign*80);constrainWalk(camera,target);
+  assert.ok(Math.abs(camera.position.x)<4.5&&Math.abs(camera.position.z)<3.5);
+  assert.ok(camera.position.y>=1.25&&camera.position.y<3);
+  assert.ok(Math.abs(target.x)<=1.4&&Math.abs(target.z)<=1.85);
+ }
+});
