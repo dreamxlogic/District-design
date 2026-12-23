@@ -1,6 +1,6 @@
 # District Design
 
-An original, iPad-first browser decorating game. This is checkpoint 0.1.0: the Riverside Apartment **interaction and rendering prototype**, not the final V1 release.
+An original, iPad-first browser decorating game. This is checkpoint 0.1.1: the Riverside Apartment **interaction and rendering prototype**, not the final V1 release.
 
 ## Run
 
@@ -16,17 +16,17 @@ The production build is `npm run build` and can be served by a static web host f
 - Actual three-dimensional room and furniture geometry rendered with Three.js, with directional and ambient lighting and shadows.
 - Original procedural furniture catalog, including furniture, building components, lights and decor. Thumbnails show the same 3D models.
 - Click or tap a catalog item to place it; select and drag objects in the room. Preset colors, move controls, rotation, duplication and deletion.
-- Optional grid snapping and preliminary bounding-box overlap checks for major furniture.
+- A visible optional 25 cm grid (enabled by default for new projects), 15° rotation snapping, consistent drag/nudge snapping, and rotated model-footprint collision checks. Wall constraints stay enabled even if furniture overlap is allowed; plant foliage can overhang, but pots stay within the room.
 - Walkthrough (eye-level perspective), isometric, overhead and cutaway views; zoom and pan. Desktop WASD navigation in walkthrough.
 - Paint, wallpaper, flooring, tile and trim previews; apply selected finish, with simulated cost.
 - Light/daylight preview, project total, local saving, undo/redo for committed object and finish changes, and a sample client brief.
-- Separate top-level Furnish, Build, Finishes, Lighting and Decor modes. Plants are under Decor. Collapsible catalog and detail panels.
+- Separate top-level Furnish, Build, Finishes, Lighting and Decor modes. Plants are under Decor. A native item-type dropdown (including All types) and searchable catalog. Collapsible catalog and detail panels.
 
 ## Current limitations
 
 This checkpoint uses original **procedural placeholder-quality assets** to test placement and interface integration. They do not yet match the approved photorealistic visual target. We need a substantial asset upgrade using original or appropriately licensed high-detail GLB/glTF models and refined lighting/textures, plus performance tuning on physical iPads. No Sims assets are included.
 
-Only the Riverside living room is built. Build components are scene objects; full editable architecture with dynamic room topology, actual door/window openings, structural wall editing and floorplan persistence is a later implementation. Cutaway/overhead are early camera presets, not final intelligent wall cutaways. Collision checking is approximate, and countertop placement is preliminary. Career, assignment selection, client rewards and additional properties are not fully implemented; the demo brief is illustrative. Daylight and individual fixture behavior are preliminary. Save data is browser-local; exported projects are JSON backups and do not yet have an import interface.
+Only the Riverside living room is built. Build components are scene objects; full editable architecture with dynamic room topology, actual door/window openings, structural wall editing and floorplan persistence is a later implementation. Cutaway/overhead are early camera presets, not final intelligent wall cutaways. Collision checking uses conservative oriented model bounds; architectural topology and countertop placement are preliminary. Career, assignment selection, client rewards and additional properties are not fully implemented; the demo brief is illustrative. Daylight and individual fixture behavior are preliminary. Save data is browser-local; exported projects are JSON backups and do not yet have an import interface.
 
 ## Development checkpoints
 
@@ -52,3 +52,9 @@ The procedural furniture and room geometry are original to this project. Third-p
 The checked-in `docs/` folder contains the production preview for this checkpoint. It is suitable for a static host (including GitHub Pages), and the source remains in `src/`. When changing the source, rebuild and refresh the deployed folder before publishing a new preview. The preview is not the final game.
 
 The bundled three.js library is distributed under the MIT license; its copyright and license notice is included with the preview.
+
+## 0.1.1 interaction update
+
+- Slower orbit, pan, wheel/pinch zoom, zoom buttons and walkthrough keyboard speed.
+- Grid overlay and shared placement rules enforce snapping and wall contact during movement; interior building components are also physical blockers.
+- Placement regression tests: run `npm test`. Physical iPad validation remains outstanding.

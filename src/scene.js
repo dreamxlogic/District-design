@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeAsset, BY_ID, mat, finishTexture } from './assets.js';
 
-const SIZE={w:9,d:7,h:3.4};
+import { ROOM as SIZE, GRID, movePlacement } from './placement.js';
 function geometry(w,h,d){return new THREE.BoxGeometry(w,h,d)}
 function box(group,w,h,d,material,x,y,z){const m=new THREE.Mesh(geometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
 function makeOutside(scene){
@@ -30,8 +30,8 @@ export class StudioScene {
  this.sun=new THREE.DirectionalLight('#ffdbad',3.45);this.sun.position.set(6.5,8,-5.3);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.camera.left=-8;this.sun.shadow.camera.right=8;this.sun.shadow.camera.top=8;this.sun.shadow.camera.bottom=-8;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.00015;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  this.fill=new THREE.DirectionalLight('#f3e8d7',1.05);this.fill.position.set(-4,6,7); this.scene.add(this.fill);
  this.warmLight=new THREE.PointLight('#ffd39a',9,7,2);this.warmLight.position.set(-3.0,1.9,-1.5);this.scene.add(this.warmLight);
- this.outside=makeOutside(this.scene);this.objects=new Map();this.itemData=[];this.ray=new THREE.Raycaster();this.ndc=new THREE.Vector2();this.selectedId=null;this.drag=null;this.pointerMap=new Map();this.snap=false;this.mode='Furnish';this.finishSurface='back';
- this.floorGroup=new THREE.Group();this.root.add(this.floorGroup);this.walls=new Map();this.arch=new THREE.Group();this.root.add(this.arch);this._makeRoom();
+ this.outside=makeOutside(this.scene);this.objects=new Map();this.itemData=[];this.ray=new THREE.Raycaster();this.ndc=new THREE.Vector2();this.selectedId=null;this.drag=null;this.pointerMap=new Map();this.snap=false;this.allowOverlap=false;this.mode='Furnish';this.finishSurface='back';
+ this.floorGroup=new THREE.Group();this.root.add(this.floorGroup);this.walls=new Map();this.arch=new THREE.Group();this.root.add(this.arch);this._makeRoom();this._makeGrid();
  this.selectedHelper=null;this.setCamera('walk',true);
  this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);this.resize();
  const canvas=this.renderer.domElement;canvas.addEventListener('pointerdown',this.onDown.bind(this),{capture:true});canvas.addEventListener('pointermove',this.onMove.bind(this),{capture:true});canvas.addEventListener('pointerup',this.onUp.bind(this),{capture:true});canvas.addEventListener('pointercancel',this.onUp.bind(this),{capture:true});
@@ -59,6 +59,15 @@ export class StudioScene {
  // folded curtains at the edges of glazing
  for(let side of [0,1]){let x=side?4.35:.87;const c=new THREE.Group();c.position.set(x,0,z+.14);for(let i=0;i<11;i++){let xx=(i-5)*.047;box(c,.055,h-.09,.08+Math.cos(i*1.7)*.041,mat('#ded1b8','fabric'),xx,(h-.09)/2,Math.sin(i*1.7)*.04)}this.arch.add(c)}
  }
+ _makeGrid(){
+ const vertices=[],major=[];
+ for(let x=-SIZE.w/2;x<=SIZE.w/2+.001;x+=GRID){const p=Math.abs(x*2-Math.round(x*2))<.001?major:vertices;p.push(x,.018,-SIZE.d/2,x,.018,SIZE.d/2)}
+ for(let z=-SIZE.d/2;z<=SIZE.d/2+.001;z+=GRID){const p=Math.abs(z*2-Math.round(z*2))<.001?major:vertices;p.push(-SIZE.w/2,.018,z,SIZE.w/2,.018,z)}
+ this.grid=new THREE.Group();
+ for(const [points,opacity] of [[vertices,.17],[major,.37]]){let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));const line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#61734e',transparent:true,opacity,depthWrite:false}));this.grid.add(line)}
+ this.grid.visible=false;this.root.add(this.grid);
+ }
+ setSnap(value){this.snap=!!value;this.grid.visible=this.snap;this.dirty=true}
  resize(){
  let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?8.5:7.8;this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
  }
@@ -71,7 +80,7 @@ export class StudioScene {
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
  }else{camera=new THREE.PerspectiveCamera(63,1,.05,100);camera.position.set(3.90,1.92,3.22)}
- this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.1;this.controls.enablePan=true;this.controls.minDistance=.45;this.controls.maxDistance=22;this.controls.minZoom=.5;this.controls.maxZoom=3.5;this.controls.target.set(mode==='walk'?-0.68:0,mode==='walk'?1.0:.10,mode==='walk'?-1.4:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
+ this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.24;this.controls.rotateSpeed=.32;this.controls.panSpeed=.45;this.controls.zoomSpeed=.42;this.controls.enablePan=true;this.controls.minDistance=1.15;this.controls.maxDistance=18;this.controls.minZoom=.65;this.controls.maxZoom=2.6;this.controls.target.set(mode==='walk'?-0.68:0,mode==='walk'?1.0:.10,mode==='walk'?-1.4:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
  if(mode==='overhead'){this.controls.enableRotate=false;this.controls.target.set(0,0,0);this.controls.screenSpacePanning=true}
  this.controls.addEventListener("change",()=>{this.dirty=true});this.controls.update();this.resize();
  this.walls.get('left').visible=true;this.walls.get('right').visible=false;
@@ -79,7 +88,7 @@ export class StudioScene {
  this.outside.visible=mode==='walk';this.ceiling.visible=mode==='walk';if(mode==='cut')this.controls.target.set(0,.25,-.4);
  if(!initial)this.handlers.onCamera?.(mode)
  }
- zoom(delta){if(this.camera.isOrthographicCamera){this.camera.zoom=THREE.MathUtils.clamp(this.camera.zoom*delta,.6,3);this.camera.updateProjectionMatrix();this.dirty=true}else{const d=this.camera.position.clone().sub(this.controls.target);this.camera.position.copy(this.controls.target).add(d.multiplyScalar(1/delta));this.controls.update()}}
+ zoom(delta){if(this.camera.isOrthographicCamera){this.camera.zoom=THREE.MathUtils.clamp(this.camera.zoom*delta,this.controls.minZoom,this.controls.maxZoom);this.camera.updateProjectionMatrix();this.dirty=true}else{const d=this.camera.position.clone().sub(this.controls.target);this.camera.position.copy(this.controls.target).add(d.setLength(THREE.MathUtils.clamp(d.length()/delta,this.controls.minDistance,this.controls.maxDistance)));this.controls.update()}}
  setTime(value,lamps=true){let light=Number(value);let f=light/100;this.sun.intensity=.16+f*3.3;this.ambient.intensity=.8+f*1.25;this.fill.intensity=.4+f*.65;this.warmLight.intensity=lamps?13*(1.6-f):0;this.scene.background.set(new THREE.Color('#737a8d').lerp(new THREE.Color('#d3e1df'),f));this.renderer.toneMappingExposure=1.1;this.dirty=true}
  setItems(items){
  this.dirty=true;this.itemData=items;
@@ -112,26 +121,28 @@ export class StudioScene {
  }
  onDown(e){
  this.pointerMap.set(e.pointerId,[e.clientX,e.clientY]);
- if(this.pointerMap.size>1){if(this.drag){this.drag=null;this.controls.enabled=true;}return}
+ if(this.pointerMap.size>1){if(this.drag){this.cancelDrag();}return}
  if(e.button===2||e.button===1)return;
  if(this.mode==='Finishes'){this.coords(e);let hits=this.ray.intersectObjects([...this.walls.values()].filter(o=>o.visible),false);if(hits.length){this.finishSurface=hits[0].object.userData.surface;this.handlers.onSurface?.(this.finishSurface);return}}
  let hit=this.pick(e);
  if(!hit){return}
  e.stopImmediatePropagation();e.preventDefault();this.controls.enabled=false;let obj=hit.obj,id=obj.userData.entityId;let item=this.itemData.find(i=>i.id===id);
  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-(item.y||0));let point=new THREE.Vector3();this.ray.ray.intersectPlane(plane,point);
- this.drag={id,plane,ox:obj.position.x-point.x,oz:obj.position.z-point.z,startX:obj.position.x,startZ:obj.position.z,clientX:e.clientX,clientY:e.clientY,moved:false};
+ this.drag={id,plane,pointerId:e.pointerId,ox:obj.position.x-point.x,oz:obj.position.z-point.z,startX:obj.position.x,startZ:obj.position.z,clientX:e.clientX,clientY:e.clientY,moved:false};
  this.renderer.domElement.setPointerCapture(e.pointerId);this.handlers.onSelect?.(id);
  }
  onMove(e){
- if(!this.drag||this.pointerMap.size>1)return;
+ if(!this.drag||e.pointerId!==this.drag.pointerId||this.pointerMap.size>1)return;
  e.preventDefault();e.stopImmediatePropagation();let o=this.objects.get(this.drag.id);if(!o)return;this.coords(e);const p=new THREE.Vector3();if(!this.ray.ray.intersectPlane(this.drag.plane,p))return;
- if(Math.hypot(e.clientX-this.drag.clientX,e.clientY-this.drag.clientY)>5)this.drag.moved=true;
+ if(Math.hypot(e.clientX-this.drag.clientX,e.clientY-this.drag.clientY)>(e.pointerType==='touch'?9:5))this.drag.moved=true;
  if(!this.drag.moved)return;
- let x=THREE.MathUtils.clamp(p.x+this.drag.ox,-4.15,4.15),z=THREE.MathUtils.clamp(p.z+this.drag.oz,-3.16,3.16);if(this.snap){x=Math.round(x*4)/4;z=Math.round(z*4)/4;}
- o.position.x=x;o.position.z=z;if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
+ const item=this.itemData.find(i=>i.id===this.drag.id);if(!item)return;
+ const next=movePlacement({...item,x:o.position.x,z:o.position.z},p.x+this.drag.ox,p.z+this.drag.oz,this.itemData,this.snap,this.allowOverlap);
+ o.position.x=next.x;o.position.z=next.z;if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
  }
- onUp(e){this.pointerMap.delete(e.pointerId);if(!this.drag){this.controls.enabled=true;return}e.stopImmediatePropagation();e.preventDefault();let d=this.drag,o=this.objects.get(d.id);this.drag=null;this.controls.enabled=true;try{this.renderer.domElement.releasePointerCapture(e.pointerId)}catch{}if(d.moved&&o)this.handlers.onMove?.(d.id,o.position.x,o.position.z)}
- onKey(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(this.cameraMode==='walk'&&['w','a','s','d'].includes(e.key.toLowerCase())){const forward=new THREE.Vector3();this.camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));let v=e.key.toLowerCase()==='w'?forward:e.key.toLowerCase()==='s'?forward.multiplyScalar(-1):e.key.toLowerCase()==='a'?right.multiplyScalar(-1):right;v.multiplyScalar(.18);this.camera.position.add(v);this.controls.target.add(v)}}
+ cancelDrag(){const d=this.drag;if(!d)return;const o=this.objects.get(d.id);if(o){o.position.x=d.startX;o.position.z=d.startZ;this.selectedHelper?.update();this.dirty=true}this.drag=null;this.controls.enabled=true;try{this.renderer.domElement.releasePointerCapture(d.pointerId)}catch{}}
+ onUp(e){this.pointerMap.delete(e.pointerId);if(!this.drag)return;if(e.pointerId!==this.drag.pointerId)return;e.stopImmediatePropagation();e.preventDefault();if(e.type==='pointercancel'){this.cancelDrag();return}let d=this.drag,o=this.objects.get(d.id);this.drag=null;this.controls.enabled=true;try{this.renderer.domElement.releasePointerCapture(e.pointerId)}catch{}if(d.moved&&o&&(Math.abs(o.position.x-d.startX)>.0001||Math.abs(o.position.z-d.startZ)>.0001))this.handlers.onMove?.(d.id,o.position.x,o.position.z);}
+ onKey(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;if(this.cameraMode==='walk'&&['w','a','s','d'].includes(e.key.toLowerCase())){const forward=new THREE.Vector3();this.camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));let v=e.key.toLowerCase()==='w'?forward:e.key.toLowerCase()==='s'?forward.multiplyScalar(-1):e.key.toLowerCase()==='a'?right.multiplyScalar(-1):right;v.multiplyScalar(.09);this.camera.position.add(v);this.controls.target.add(v)}}
  animate(){requestAnimationFrame(()=>this.animate());this.controls?.update();if(this.dirty){this.renderer.shadowMap.needsUpdate=true;this.renderer.render(this.scene,this.camera);this.dirty=false}}
 }
 export function createThumbnailRenderer(){
