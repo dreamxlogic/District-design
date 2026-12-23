@@ -74,3 +74,10 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - The source generators are in `tools/`. Shared color-neutral base and normal textures are authored with NumPy and Pillow; no paid assets or third-party model files were used.
 - Compressed GLB files load asynchronously from static hosting with the previous procedural models as fallback. Texture and geometry downloads are reused across placements. Models retain existing bounding dimensions, mount points, selection, color presets and user save data.
 - Regression coverage decodes all ten compressed GLBs and checks floor alignment and placement bounds. This is an intermediate asset checkpoint, not a claim of photorealism.
+
+## 0.3.0 alpha 2 — Riverside lighting and room benchmark
+
+- Original HDR sky radiance for physically based reflections, glass-facing sunny directional illumination with real ceiling occlusion, and warmer local lighting. The city view has instanced facades, glazing, balcony railing and varied foliage.
+- Shared high-detail wood and stone normal textures extend to room finishes. The snap grid shows during active dragging rather than obscuring the resting room.
+- New furnished starters use a more composed layout, added warm lamp and accessories, and a new larger rug option. Existing projects retain the prior rug dimensions and their saved layout.
+- Still requires visual validation on a real iPad; this is real-time WebGL lighting, not an offline path-traced render.

@@ -41,6 +41,7 @@ const assets=[
  ['ficus','Decor','Plants','Fiddle Leaf Fig',160,'ficus','moss',.72,.77,1.78],
  ['palm','Decor','Plants','Palm',220,'palm','moss',.91,.91,2.1],
  ['wool','Decor','Rugs','Woven Wool Rug',475,'rug','cream',2.95,2.14,.035],
+ ['woolgrand','Decor','Rugs','Grand Woven Wool Rug',675,'rug','cream',4.40,3.22,.035],
  ['jute','Decor','Rugs','Natural Jute Runner',195,'rug','oak',1.32,2.38,.03],
  ['abstract','Decor','Artwork','Olive Horizon',280,'art','moss',.87,.06,1.0],
  ['mirror','Decor','Mirrors','Ellipse Mirror',230,'mirror','brass',.64,.09,1.05],
@@ -323,14 +324,16 @@ export function makeAsset(a,colour=a.color){
  return g;
 }
 export const DEFAULT_ITEMS=[
- {id:'s1',asset:'sonoma',x:-1.45,z:-2.18,y:0,rotation:0,color:'#e4ddce'},
- {id:'s2',asset:'linden',x:2.15,z:-.33,y:0,rotation:-.6,color:'#a66c43'},
- {id:'s3',asset:'archer',x:-.25,z:-.38,y:0,rotation:0,color:'#69462d'},
- {id:'s4',asset:'wool',x:-.40,z:-.42,y:0,rotation:0,color:'#d7c9b5'},
- {id:'s5',asset:'olive',x:3.48,z:-2.65,y:0,rotation:0,color:'#657050'},
- {id:'s6',asset:'arc',x:-3.43,z:-1.78,y:0,rotation:.65,color:'#ad8d53'},
- {id:'s7',asset:'bento',x:-3.82,z:.75,y:0,rotation:Math.PI/2,color:'#ba9062'},
+ {id:'s1',asset:'sonoma',x:-1.30,z:-1.92,y:0,rotation:0,color:'#e4ddce'},
+ {id:'s2',asset:'linden',x:1.95,z:-.05,y:0,rotation:-.6,color:'#a66c43'},
+ {id:'s3',asset:'archer',x:-.85,z:.03,y:0,rotation:0,color:'#69462d'},
+ {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
+ {id:'s5',asset:'olive',x:3.10,z:-2.42,y:0,rotation:0,color:'#657050'},
+ {id:'s6',asset:'arc',x:1.30,z:-2.30,y:0,rotation:.65,color:'#ad8d53'},
+ {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
- {id:'s9',asset:'vase',x:-.38,z:-.44,y:.43,rotation:0,color:'#f1eee7'},
- {id:'s10',asset:'books',x:.20,z:-.24,y:.43,rotation:.15,color:'#d7c9b5'}
+ {id:'s9',asset:'vase',x:-.95,z:-.06,y:.43,rotation:0,color:'#f1eee7'},
+ {id:'s10',asset:'books',x:-.48,z:.20,y:.43,rotation:.15,color:'#d7c9b5'},
+ {id:'s11',asset:'mushroom',x:-1.88,z:-3.12,y:.78,rotation:0,color:'#e1d3ba'},
+ {id:'s12',asset:'bowl',x:-.58,z:-3.12,y:.78,rotation:0,color:'#b29d80'}
 ];

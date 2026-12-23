@@ -4,7 +4,7 @@ import { makeAsset } from './assets.js';
 
 // Original Blender-authored meshes. The procedural catalog remains available
 // as a fast placeholder and as fallback for a failed asset download.
-export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','olive']);
+export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive']);
 const models = new Map(), pending = new Map(), listeners = new Set(), textureListeners = new Set();
 const textures = new Map(), materials = new Map();
 const base = import.meta.env?.BASE_URL || './';
@@ -12,10 +12,11 @@ const gltf = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
 export function onHeroReady(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
 export function onTextureReady(fn){textureListeners.add(fn);return ()=>textureListeners.delete(fn)}
+export function heroFile(id){return id==='woolgrand'?'wool':id}
 export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
-    const response=await fetch(base+'models/'+id+'.glb.gz');
+    const response=await fetch(base+'models/'+heroFile(id)+'.glb.gz');
     if(!response.ok)throw new Error('HTTP '+response.status);
     let data=await response.arrayBuffer();
     if(new Uint8Array(data)[0]===31){
