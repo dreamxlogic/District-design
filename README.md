@@ -67,3 +67,10 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Improved procedural fabric/wood textures, curtain folds, furniture details, window/door geometry, reflection environment, local light fixtures and contact shadows. Overhead camera fits the whole room.
 - No downloaded or third-party 3D assets. This is the first visual checkpoint, not the final photorealistic asset pass.
 - 13 regression tests cover wall geometry, collision, mounted items and surface anchors. Physical iPad testing remains outstanding.
+
+## 0.3.0 alpha 1 — Blender asset collection
+
+- Ten original, locally authored Blender models with sculpted cushion panels, upholstery seams, lounger frames, curved barrel upholstery, fluted cabinetry, wool rugs and branched foliage.
+- The source generators are in `tools/`. Shared color-neutral base and normal textures are authored with NumPy and Pillow; no paid assets or third-party model files were used.
+- Compressed GLB files load asynchronously from static hosting with the previous procedural models as fallback. Texture and geometry downloads are reused across placements. Models retain existing bounding dimensions, mount points, selection, color presets and user save data.
+- Regression coverage decodes all ten compressed GLBs and checks floor alignment and placement bounds. This is an intermediate asset checkpoint, not a claim of photorealism.

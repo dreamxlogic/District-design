@@ -2,7 +2,8 @@ import { constrainWalk } from './cameraBounds.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeAsset, BY_ID, mat, finishTexture } from './assets.js';
+import { BY_ID, mat, finishTexture } from './assets.js';
+import { makeDisplayAsset, heroLoaded } from './heroModels.js';
 
 import { ROOM as SIZE, GRID, movePlacement, obstruction, fitRoom } from './placement.js';
 import { WALLS,WALL_THICKNESS,wallPanels,isOpening,isWallMount,isSurfaceAsset,isSupport,wallLocal,nearestWall,mountWall,mountSurface,followSurface,surfaceLocal,detachSurface } from './mounts.js';
@@ -153,7 +154,7 @@ export class StudioScene {
  let ids=new Set(items.map(i=>i.id));
  for(let [id,o] of this.objects)if(!ids.has(id)){this.root.remove(o);this.objects.delete(id);const contact=this.contacts.get(id);if(contact){this.root.remove(contact);contact.geometry.dispose();contact.material.dispose();this.contacts.delete(id)}const l=this.fixtureLights.get(id);if(l){this.scene.remove(l);this.fixtureLights.delete(id)}}
  for(const item of items){let a=BY_ID[item.asset];if(!a)continue;let obj=this.objects.get(item.id);
- if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset){if(obj)this.root.remove(obj);obj=makeAsset(a,item.color);obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
+ if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset||heroLoaded(a.id)&&!obj.userData.hero){if(obj)this.root.remove(obj);obj=makeDisplayAsset(a,item.color);obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
  obj.position.set(item.x,item.y||0,item.z);obj.rotation.y=item.rotation||0;this.updateContact(item);
  if(a.mode==='Lighting'){
   let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffdfb5',this.lampsOn?5:0,5,2);light.userData.power=a.type==='sconce'?6:a.type==='pendant'?10:7;this.scene.add(light);this.fixtureLights.set(item.id,light)}
@@ -244,13 +245,14 @@ export class StudioScene {
  cancelDrag(){const d=this.drag;if(!d)return;this.drag=null;this.setItems(this.itemData);this.controls.enabled=true;try{this.renderer.domElement.releasePointerCapture(d.pointerId)}catch{}}
  onUp(e){this.pointerMap.delete(e.pointerId);if(!this.drag)return;if(e.pointerId!==this.drag.pointerId)return;e.stopImmediatePropagation();e.preventDefault();if(e.type==='pointercancel'){this.cancelDrag();return}let d=this.drag;this.drag=null;this.controls.enabled=true;try{this.renderer.domElement.releasePointerCapture(e.pointerId)}catch{}if(d.moved&&JSON.stringify(d.current)!==JSON.stringify(d.origin))this.handlers.onMove?.(d.id,d.current);}
  onKey(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;if(this.cameraMode==='walk'&&['w','a','s','d'].includes(e.key.toLowerCase())){const forward=new THREE.Vector3();this.camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));let v=e.key.toLowerCase()==='w'?forward:e.key.toLowerCase()==='s'?forward.multiplyScalar(-1):e.key.toLowerCase()==='a'?right.multiplyScalar(-1):right;v.multiplyScalar(.09);this.camera.position.add(v);this.controls.target.add(v);constrainWalk(this.camera,this.controls.target);this.dirty=true}}
- animate(){requestAnimationFrame(()=>this.animate());this.controls?.update();if(this.cameraMode==='walk')constrainWalk(this.camera,this.controls.target);if(this.dirty){this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;this.renderer.render(this.scene,this.camera);this.dirty=false}}
+ refreshHero(id){if(!this.itemData.some(i=>i.asset===id))return;if(this.drag){this.pendingHero=true;return}this.setItems(this.itemData)}
+ animate(){if(this.pendingHero&&!this.drag){this.pendingHero=false;this.setItems(this.itemData)}requestAnimationFrame(()=>this.animate());this.controls?.update();if(this.cameraMode==='walk')constrainWalk(this.camera,this.controls.target);if(this.dirty){this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;this.renderer.render(this.scene,this.camera);this.dirty=false}}
 }
 export function createThumbnailRenderer(){
  let renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setSize(256,220);renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=THREE.SRGBColorSpace;
  let scene=new THREE.Scene();scene.background=new THREE.Color('#efede8');scene.add(new THREE.HemisphereLight('#fff8ed','#c5c0b5',2.5));let light=new THREE.DirectionalLight('#fff3dc',3.5);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.camera.left=-3;light.shadow.camera.right=3;light.shadow.camera.top=3;light.shadow.camera.bottom=-3;light.shadow.normalBias=.04;scene.add(light);let fill=new THREE.DirectionalLight('#e1e6ee',1.2);fill.position.set(-4,2,-2);scene.add(fill);
  let plane=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({color:'#9b998f',opacity:.22}));plane.rotation.x=-Math.PI/2;plane.position.y=-.012;plane.receiveShadow=true;scene.add(plane);
  let camera=new THREE.OrthographicCamera(-1.8,1.8,1.55,-1.55,.1,30);
- function thumbnail(a,color=a.color){let model=makeAsset(a,color);setShadows(model);scene.add(model);let size=new THREE.Box3().setFromObject(model);let center=size.getCenter(new THREE.Vector3()),dims=size.getSize(new THREE.Vector3());let scale=Math.max(dims.x,dims.y)*.76+Math.min(dims.z,dims.x)*.19;camera.left=-scale;camera.right=scale;camera.top=scale*.86;camera.bottom=-scale*.86;camera.position.copy(center).add(new THREE.Vector3(3.3,2.2,4.6));camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);let img=renderer.domElement.toDataURL('image/webp',.85);scene.remove(model);return img;}
+ function thumbnail(a,color=a.color){let model=makeDisplayAsset(a,color);setShadows(model);scene.add(model);let size=new THREE.Box3().setFromObject(model);let center=size.getCenter(new THREE.Vector3()),dims=size.getSize(new THREE.Vector3());let scale=Math.max(dims.x,dims.y)*.76+Math.min(dims.z,dims.x)*.19;camera.left=-scale;camera.right=scale;camera.top=scale*.86;camera.bottom=-scale*.86;camera.position.copy(center).add(new THREE.Vector3(3.3,2.2,4.6));camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);let img=renderer.domElement.toDataURL('image/webp',.85);scene.remove(model);return img;}
  return {thumbnail,dispose:()=>renderer.dispose()};
 }

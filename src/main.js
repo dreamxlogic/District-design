@@ -1,6 +1,7 @@
 import './styles.css';
 import { CATALOG, BY_ID, FINISHES, DEFAULT_ITEMS, paletteFor, finishTexture } from './assets.js';
 import { StudioScene,createThumbnailRenderer } from './scene.js';
+import { onHeroReady,onTextureReady,heroLoaded } from './heroModels.js';
 import { GRID, ROTATION_STEP, fitRoom, obstruction, movePlacement } from './placement.js';
 import { ROOM,WALLS,isWallMount,isOpening,isSurfaceAsset,isSupport,defaultWallHeight,mountWall,nearestWall,wallLocal,searchWallPlacement,mountSurface,followSurface,detachSurface,reconcileSurfaces } from './mounts.js';
 const icons={
@@ -56,6 +57,9 @@ function tip(message){const t=el('canvasTip');t.textContent=message;t.classList.
 let scene;
 try{scene=new StudioScene(el('scene'),{onSelect(id){selected=id;tab='item';mode=== 'Finishes'?null:renderInspector();scene.select(id);},onMove(id,next){commitPlacement(id,next)},onSurface(side){selectedWall=side;previewFinish();renderInspector();},onCamera(){renderCamera()}});}
 catch(e){el('scene').innerHTML='<div style="padding:30px;color:#34382f">This device could not initialize WebGL. Try a different browser or enable hardware acceleration.</div>';console.error(e);throw e}
+let textureRefresh;
+onHeroReady(id=>{scene.refreshHero(id);thumbs.delete(id);if(document.querySelector('[data-thumb="'+id+'"]'))scheduleThumb(BY_ID[id])});
+onTextureReady(()=>{scene.dirty=true;clearTimeout(textureRefresh);textureRefresh=setTimeout(()=>{for(const id of [...thumbs.keys()])if(heroLoaded(id)){thumbs.delete(id);if(document.querySelector('[data-thumb="'+id+'"]'))scheduleThumb(BY_ID[id])}},180)});
 function push(){history.push(clone(state));if(history.length>70)history.shift();future=[]}
 function mutate(action){push();action();state.items=reconcileSurfaces(state.items);sync()}
 function total(){return state.items.reduce((s,i)=>s+(i.included?0:(BY_ID[i.asset]?.price||0)),0)+state.finishCost}
