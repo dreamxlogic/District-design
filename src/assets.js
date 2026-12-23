@@ -1,0 +1,221 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const colors = {
+ cream:'#d7c9b5', linen:'#e4ddce', taupe:'#aba18e', moss:'#657050', caramel:'#a66c43', charcoal:'#403e39',
+ walnut:'#69462d', oak:'#ba9062', black:'#32322f', white:'#f1eee7', clay:'#b57564', blue:'#5c7880', brass:'#ad8d53'
+};
+const assets=[
+ ['linden','Furnish','Chairs','Linden Armchair',1290,'lounge','caramel',1.03,.90,1.02],
+ ['vale','Furnish','Chairs','Vale Accent Chair',890,'barrel','linen',1.02,.94,.96],
+ ['rivermere','Furnish','Chairs','Rivermere Lounge',760,'wovenchair','cream',.90,.90,.98],
+ ['huxley','Furnish','Chairs','Huxley Swivel Chair',1120,'barrel','moss',.96,.93,.88],
+ ['orwell','Furnish','Chairs','Orwell Lounge Chair',980,'metalchair','linen',.91,.88,.92],
+ ['marlow','Furnish','Chairs','Marlow Accent Chair',1050,'tubchair','cream',1.02,.93,.84],
+ ['sonoma','Furnish','Sofas','Sonoma Sectional',3100,'sectional','linen',3.25,1.65,.86],
+ ['aline','Furnish','Sofas','Aline Sofa',2450,'sofa','cream',2.70,1.04,.93],
+ ['luna','Furnish','Sofas','Luna Curved Sofa',2700,'curvedsofa','moss',2.75,1.05,.91],
+ ['harbor','Furnish','Sofas','Harbor Loveseat',1650,'sofa','taupe',1.85,.96,.92],
+ ['archer','Furnish','Tables','Archer Round Table',790,'roundtable','walnut',1.35,1.35,.42],
+ ['milo','Furnish','Tables','Milo Side Table',320,'sidetable','oak',.55,.55,.56],
+ ['atlas','Furnish','Tables','Atlas Dining Table',1450,'diningtable','oak',1.8,.94,.76],
+ ['nook','Furnish','Tables','Nook Writing Desk',870,'desk','walnut',1.4,.65,.77],
+ ['lark','Furnish','Beds','Lark Upholstered Bed',1850,'bed','linen',1.9,2.22,1.25],
+ ['bento','Furnish','Storage','Bento Sideboard',1320,'sideboard','oak',1.9,.49,.78],
+ ['shelf','Furnish','Storage','Alder Bookshelf',1050,'bookcase','walnut',1.3,.39,2.15],
+ ['walldiv','Build','Walls','Interior Wall',250,'wall','cream',2.5,.14,3.0],
+ ['halfwall','Build','Walls','Half Wall',145,'halfwall','cream',2.2,.16,1.12],
+ ['glassdiv','Build','Partitions','Glass Partition',410,'glassdiv','black',2.5,.12,2.8],
+ ['slats','Build','Partitions','Oak Slat Divider',520,'slats','oak',1.9,.23,2.7],
+ ['door','Build','Doors','Panel Door',550,'door','oak',.96,.17,2.15],
+ ['window','Build','Windows','Picture Window',820,'window','black',2.2,.14,1.55],
+ ['arc','Lighting','Floor lamps','Arc Floor Lamp',340,'arclamp','brass',1.35,.6,2.13],
+ ['mushroom','Lighting','Table lamps','Mushroom Lamp',145,'tablelamp','cream',.43,.43,.55],
+ ['pendant','Lighting','Ceiling lights','Opal Pendant',280,'pendant','cream',.62,.62,.48],
+ ['pillar','Lighting','Floor lamps','Pillar Floor Lamp',270,'floorlamp','black',.46,.46,1.76],
+ ['olive','Decor','Plants','Olive Tree',195,'tree','moss',.82,.82,2.2],
+ ['ficus','Decor','Plants','Fiddle Leaf Fig',160,'ficus','moss',.72,.77,1.78],
+ ['palm','Decor','Plants','Palm',220,'palm','moss',.91,.91,2.1],
+ ['wool','Decor','Rugs','Woven Wool Rug',475,'rug','cream',2.95,2.14,.035],
+ ['jute','Decor','Rugs','Natural Jute Runner',195,'rug','oak',1.32,2.38,.03],
+ ['abstract','Decor','Artwork','Olive Horizon',280,'art','moss',.87,.06,1.0],
+ ['mirror','Decor','Mirrors','Ellipse Mirror',230,'mirror','brass',.64,.09,1.05],
+ ['vase','Decor','Accessories','Stoneware Vase',55,'vase','white',.28,.28,.45],
+ ['books','Decor','Accessories','Table Books',65,'books','cream',.4,.28,.14],
+ ['curtain','Decor','Curtains','Linen Drapes',380,'curtain','linen',1.08,.16,2.65],
+].map(([id,mode,category,name,price,type,color,w,d,h])=>({id,mode,category,name,price,type,color:colors[color]||color,w,d,h}));
+export const CATALOG=assets;
+export const BY_ID=Object.fromEntries(assets.map(a=>[a.id,a]));
+export const PALETTES={
+ fabric:[colors.linen,colors.cream,colors.taupe,colors.moss,colors.clay,colors.blue,colors.charcoal],
+ leather:[colors.caramel,'#79523d','#c6a582','#4f5845','#343530'],
+ wood:[colors.oak,colors.walnut,'#927456','#d0b08a','#4a392d',colors.white],
+ metal:[colors.brass,colors.black,'#797e7d',colors.white],
+ decor:[colors.cream,colors.moss,colors.clay,colors.blue,colors.charcoal,colors.white],
+ build:[colors.cream,colors.white,colors.oak,colors.black]
+};
+export function paletteFor(a){if(['lounge'].includes(a.type))return PALETTES.leather;if(['roundtable','sidetable','diningtable','desk','sideboard','bookcase','door','slats'].includes(a.type))return PALETTES.wood;if(a.mode==='Build')return PALETTES.build;if(a.mode==='Lighting')return PALETTES.metal;if(a.mode==='Decor')return PALETTES.decor;return PALETTES.fabric}
+export const FINISHES=[
+ {id:'oat',category:'Paint',name:'Oat Milk',color:'#e0d6c5',price:3,pattern:'paint'},
+ {id:'white',category:'Paint',name:'Gallery White',color:'#f4f0e7',price:3,pattern:'paint'},
+ {id:'sage',category:'Paint',name:'Soft Sage',color:'#9ca68b',price:4,pattern:'paint'},
+ {id:'clay',category:'Paint',name:'Clay Rose',color:'#b77f6c',price:4,pattern:'paint'},
+ {id:'night',category:'Paint',name:'Midnight',color:'#38484e',price:5,pattern:'paint'},
+ {id:'sand',category:'Paint',name:'Warm Sand',color:'#c6ad90',price:4,pattern:'paint'},
+ {id:'flax',category:'Wallpaper',name:'Flax Linen',color:'#d3c2a7',price:24,pattern:'linen'},
+ {id:'claypaper',category:'Wallpaper',name:'Clay Texture',color:'#cdb49b',price:28,pattern:'plaster'},
+ {id:'botanical',category:'Wallpaper',name:'Soft Botanical',color:'#d2dcc3',price:26,pattern:'botanical'},
+ {id:'stripe',category:'Wallpaper',name:'Pale Stripe',color:'#e0d2bc',price:22,pattern:'stripe'},
+ {id:'mist',category:'Wallpaper',name:'Mist Landscape',color:'#a9b19a',price:30,pattern:'plaster'},
+ {id:'arc',category:'Wallpaper',name:'Arc Pattern',color:'#d9cbb5',price:27,pattern:'arc'},
+ {id:'oakfloor',category:'Flooring',name:'Natural Oak',color:'#be9a72',price:18,pattern:'wood'},
+ {id:'walnutfloor',category:'Flooring',name:'Smoked Walnut',color:'#705139',price:22,pattern:'wood'},
+ {id:'bleachfloor',category:'Flooring',name:'Bleached Oak',color:'#d5c2a4',price:20,pattern:'wood'},
+ {id:'stone',category:'Tile',name:'Warm Travertine',color:'#c9bda9',price:30,pattern:'tile'},
+ {id:'ivory',category:'Tile',name:'Ivory Ceramic',color:'#e1dfd1',price:24,pattern:'tile'},
+ {id:'terracotta',category:'Tile',name:'Terracotta',color:'#a26042',price:26,pattern:'tile'},
+ {id:'crown',category:'Molding',name:'Classic Cream',color:'#f1eee3',price:5,pattern:'paint'},
+ {id:'base',category:'Molding',name:'Warm White',color:'#e7e1d4',price:5,pattern:'paint'},
+];
+const textureCache={};
+function rng(seed) {let s=seed;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296)}
+function tex(kind){
+ if(textureCache[kind])return textureCache[kind];
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const rand=rng(29);g.fillStyle='#bdbdbd';g.fillRect(0,0,256,256);
+ if(kind==='wood'){
+  g.fillStyle='#d5d5d5';g.fillRect(0,0,256,256);
+  for(let i=0;i<420;i++){let y=rand()*256;g.beginPath();g.strokeStyle='rgba(52,52,52,'+(rand()*.18+.025)+')';g.lineWidth=.4+rand()*1.7;g.moveTo(0,y);for(let x=0;x<=256;x+=16)g.lineTo(x,y+Math.sin(x*.025+i)*1.7+rand()*2);g.stroke();}
+ }else{
+  const data=g.getImageData(0,0,256,256);for(let i=0;i<data.data.length;i+=4){const xx=(i/4)%256,yy=Math.floor(i/1024);let k=177+Math.floor(rand()*55);if(kind==='fabric')k+=((xx%4===0)||(yy%4===0))?-13:11;data.data[i]=data.data[i+1]=data.data[i+2]=k;data.data[i+3]=255;}g.putImageData(data,0,0);
+ }
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;textureCache[kind]=t;return t;
+}
+export function finishTexture(pattern,color){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const g=canvas.getContext('2d');g.fillStyle=color;g.fillRect(0,0,256,256);const random=rng(74);
+ if(pattern==='stripe'){g.fillStyle='rgba(255,255,255,.30)';for(let x=0;x<256;x+=64)g.fillRect(x,0,24,256)}
+ if(pattern==='arc'){g.strokeStyle='rgba(113,87,58,.25)';g.lineWidth=2;for(let x=-64;x<320;x+=64)for(let y=32;y<320;y+=64)for(let r=8;r<40;r+=8){g.beginPath();g.arc(x,y,r,Math.PI,0);g.stroke()}}
+ if(pattern==='botanical'){for(let i=0;i<20;i++){let x=random()*256,y=random()*256;g.fillStyle='rgba(74,110,66,.24)';g.save();g.translate(x,y);g.rotate(random()*3.14);g.beginPath();g.ellipse(0,0,8,27,0,0,Math.PI*2);g.fill();g.restore()}}
+ if(pattern==='tile'){g.strokeStyle='rgba(255,255,255,.60)';g.lineWidth=3;for(let i=0;i<256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(256,i);g.stroke();}}
+ if(pattern==='linen'||pattern==='plaster'||pattern==='wood'){g.globalCompositeOperation='multiply';g.globalAlpha=.37;g.drawImage(tex(pattern==='wood'?'wood':'fabric').image,0,0,256,256);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+}
+const materialCache=new Map();
+export function mat(color,kind='flat'){
+ const k=color+kind;if(materialCache.has(k))return materialCache.get(k);
+ const opts={color,roughness:.68,metalness:0};
+ if(kind==='fabric'){opts.map=tex('fabric');opts.bumpMap=tex('fabric');opts.bumpScale=.008;opts.roughness=.95}
+ if(kind==='leather'){opts.map=tex('noise');opts.bumpMap=tex('noise');opts.bumpScale=.004;opts.roughness=.48}
+ if(kind==='wood'){opts.map=tex('wood');opts.roughness=.62}
+ if(kind==='metal'){opts.metalness=.65;opts.roughness=.31}
+ if(kind==='glass'){opts.transparent=true;opts.opacity=.18;opts.roughness=.12;opts.metalness=.07;opts.side=THREE.DoubleSide;opts.depthWrite=false}
+ if(kind==='shine'){opts.roughness=.25;opts.metalness=.1}
+ const m=new THREE.MeshStandardMaterial(opts);materialCache.set(k,m);return m;
+}
+const geometryCache=new Map();
+function box(w,h,d,r=.025){const key=[w,h,d,r].join(',');if(!geometryCache.has(key)){geometryCache.set(key,r>0?new RoundedBoxGeometry(w,h,d,4,Math.min(r,w/2,h/2,d/2)):new THREE.BoxGeometry(w,h,d))}return geometryCache.get(key)}
+function cylinder(rt,rb,h,segments=48){const key=['c',rt,rb,h,segments].join(',');if(!geometryCache.has(key))geometryCache.set(key,new THREE.CylinderGeometry(rt,rb,h,segments));return geometryCache.get(key)}
+function sphere(x,y,z){return new THREE.SphereGeometry(1,32,20)}
+function mesh(g,geo,m,x=0,y=0,z=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function b(g,w,h,d,m,x,y,z,r=.025){return mesh(g,box(w,h,d,r),m,x,y,z)}
+function cy(g,rt,rb,h,m,x,y,z,seg=48){return mesh(g,cylinder(rt,rb,h,seg),m,x,y,z)}
+function ell(g,w,h,d,m,x,y,z){const o=mesh(g,sphere(),m,x,y,z);o.scale.set(w/2,h/2,d/2);return o}
+function rod(g,start,end,r,m){const a=new THREE.Vector3(...start),bb=new THREE.Vector3(...end),dir=bb.clone().sub(a);const o=mesh(g,cylinder(r,r,dir.length(),16),m);o.position.copy(a).add(bb).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());return o;}
+function pillow(g,w,h,d,m,x,y,z,rz=0){const o=b(g,w,h,d,m,x,y,z,Math.min(.12,d/2));o.rotation.z=rz;return o}
+function legs(g,w,d,h,m){for(const x of [-w*.40,w*.40])for(const z of [-d*.38,d*.38])rod(g,[x*.95,h,z*.95],[x*1.08,.02,z*1.08],.038,m)}
+function tuft(g,w,d,m,y){for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)ell(g,.026,.007,.026,m,i*w*.24,y,j*d*.24)}
+export function makeAsset(a,colour=a.color){
+ const g=new THREE.Group(),w=a.w,d=a.d,h=a.h;
+ const upholstery=mat(colour,a.type==='lounge'?'leather':'fabric'), wood=mat(['roundtable','sidetable','diningtable','desk','sideboard','bookcase','door','slats'].includes(a.type)?colour:'#805634','wood'), dark=mat('#34352f','metal'), foot=mat('#5f412d','wood'), cream=mat('#e2d6c0','fabric');
+ switch(a.type){
+ case 'sectional':case 'sofa':case 'curvedsofa':{
+ const chaise=a.type==='sectional',baseD=chaise?1.02:d,baseW=w; legs(g,w,baseD,.14,foot);
+ b(g,baseW,.25,baseD,upholstery,0,.25,chaise?-.27:0,.1);
+ b(g,baseW,.58,.22,upholstery,0,.60,-baseD/2-.005-(chaise?.27:0),.12);
+ b(g,.20,.49,baseD,upholstery,-w/2+.1,.47,chaise?-.27:0,.11);
+ b(g,.20,.49,baseD,upholstery,w/2-.1,.47,chaise?-.27:0,.11);
+ let n=w>2.3?3:2,sw=(w-.46)/n;for(let i=0;i<n;i++){let x=-w/2+.23+sw/2+sw*i;let z=chaise?-.18:.06;let cz=chaise&&i===0?1.36:baseD-.29;
+ b(g,sw-.018,.19,cz,upholstery,x,.49,chaise&&i===0?.13:z,.085);
+ let back=pillow(g,sw-.025,.50,.25,upholstery,x,.78,-baseD/2+.14-(chaise?.27:0));back.rotation.x=-.15;}
+ if(chaise){b(g,sw-.018,.24,1.32,upholstery,-w/2+.23+sw/2,.25,.17,.08)}
+ for(const [x,z,rz,c] of [[-w/2+.44,-baseD/2+.25-(chaise?.27:0),.15,'#9a9e7d'],[w/2-.46,-baseD/2+.27-(chaise?.27:0),-.12,'#b6a484']])pillow(g,.42,.44,.18,mat(c,'fabric'),x,.78,z,rz);
+ break}
+ case 'lounge':case 'wovenchair':case 'metalchair':{
+ const frame=a.type==='metalchair'?dark:wood;const s=w*.78;
+ for(const x of [-w*.39,w*.39]){rod(g,[x,.02,.36],[x,.64,.23],.04,frame);rod(g,[x,.02,-.37],[x,.72,-.31],.04,frame);rod(g,[x,.64,.24],[x,.69,-.33],.041,frame);rod(g,[x,.34,.31],[x,.35,-.32],.04,frame)}
+ rod(g,[-w*.4,.35,.3],[w*.4,.35,.3],.035,frame);rod(g,[-w*.4,.35,-.3],[w*.4,.35,-.3],.035,frame);
+ const seat=b(g,s,.17,d*.68,upholstery,0,.42,.07,.065);seat.rotation.x=-.035;
+ let back=b(g,s,.61,.15,upholstery,0,.72,-.29,.075);back.rotation.x=-.20;
+ if(a.type==='lounge')pillow(g,.35,.30,.13,mat('#dbc8aa','fabric'),0,.67,-.12,.03);
+ if(a.type==='wovenchair'){for(let i=0;i<12;i++)rod(g,[-s*.48+i*s*.087,.52,-.31],[-s*.48+i*s*.087,.95,-.39],.007,mat('#c5ab7b','wood'))}
+ break}
+ case 'barrel':case 'tubchair':{
+ const radius=w*.43,inner=radius-(a.type==='tubchair'?.125:.18);
+ cy(g,w*.34,w*.34,.095,foot,0,.065,0);ell(g,w*.94,.30,d*.90,upholstery,0,.265,0);
+ const shape=new THREE.Shape();let start=-.32,end=Math.PI+.32;
+ shape.moveTo(Math.cos(start)*radius,Math.sin(start)*radius*d/w);
+ for(let k=0;k<=60;k++){let t=start+(end-start)*k/60;shape.lineTo(Math.cos(t)*radius,Math.sin(t)*radius*d/w)}
+ for(let k=60;k>=0;k--){let t=start+(end-start)*k/60;shape.lineTo(Math.cos(t)*inner,Math.sin(t)*inner*d/w)}
+ shape.closePath();let geo=new THREE.ExtrudeGeometry(shape,{depth:a.type==='tubchair'?.47:.48,bevelEnabled:true,bevelSize:.065,bevelThickness:.075,bevelSegments:5,steps:1,curveSegments:48});geo.computeVertexNormals();
+ let shell=mesh(g,geo,upholstery,0,.37,0);shell.rotation.x=-Math.PI/2;
+ ell(g,w*.75,.17,d*.68,upholstery,0,.43,.055);
+ if(a.type==='tubchair'){for(let i=0;i<11;i++){let t=.14+i/10*(Math.PI-.28);rod(g,[Math.cos(t)*(radius-.06),.43,-Math.sin(t)*(radius-.06)*d/w],[Math.cos(t)*(radius-.06),.82,-Math.sin(t)*(radius-.06)*d/w],.006,mat('#bcb09b','fabric'))}}
+ break}
+ case 'roundtable':case 'sidetable':{
+ const rad=w/2;cy(g,rad*.70,rad*.72,h-.08,wood,0,(h-.08)/2,0);cy(g,rad,rad,.075,wood,0,h-.04,0);
+ for(let i=0;i<48;i++){const t=i*Math.PI*2/48;if(a.type==='roundtable')rod(g,[Math.cos(t)*rad*.711,.025,Math.sin(t)*rad*.711],[Math.cos(t)*rad*.711,h-.09,Math.sin(t)*rad*.711],.007,mat('#65452e','wood'))}
+ break}
+ case 'diningtable':case 'desk':b(g,w,.085,d,wood,0,h-.043,0,.045);legs(g,w,d,h-.08,wood);if(a.type==='desk')b(g,.38,.20,d*.78,wood,w*.26,h-.19,0,.022);break;
+ case 'sideboard':{
+ b(g,w,h-.12,d,wood,0,h/2+.045,0,.05);legs(g,w,d,.13,wood);
+ for(let j=0;j<3;j++){let x=(j-1)*w/3;b(g,w/3-.019,h-.21,.031,wood,x,h*.52,d/2+.017,.02);for(let i=0;i<12;i++)rod(g,[x-w/6+.02+i*(w/3-.04)/12,.17,d/2+.04],[x-w/6+.02+i*(w/3-.04)/12,h-.06,d/2+.04],.007,mat('#725135','wood'));b(g,.017,.085,.024,mat('#3a322a','metal'),x+.21,h*.65,d/2+.07,.004)}
+ break}
+ case 'bookcase':{
+ b(g,w,h,.05,wood,0,h/2,-d/2,.01);for(const x of [-w/2+.035,w/2-.035])b(g,.07,h,d,wood,x,h/2,0,.01);for(let i=0;i<5;i++)b(g,w,.07,d,wood,0,.05+i*(h-.07)/4,0,.02);
+ for(let i=0;i<3;i++)for(let j=0;j<6;j++)b(g,.105,.22+(j%3)*.045,.18,mat(['#c2b298','#5b6451','#8b6b55','#ebe2d2'][j%4]),-w*.40+j*.12,.22+i*(h-.07)/4,-.03,.006);
+ break}
+ case 'bed':{
+ legs(g,w,d,.12,foot);b(g,w,.30,d,upholstery,0,.25,0,.12);b(g,w,.96,.18,upholstery,0,.76,-d/2+.07,.1);b(g,w-.11,.23,d-.14,mat('#f2e8d4','fabric'),0,.48,.02,.08);
+ b(g,w-.14,.10,d*.70,upholstery,0,.67,d*.13,.075);
+ for(let x of [-w*.25,w*.25])pillow(g,w*.43,.20,.36,cream,x,.70,-d*.33);break}
+ case 'wall':case 'halfwall': b(g,w,h,d,mat(colour),0,h/2,0,.008);b(g,w,.10,d+.05,mat('#e6dfcf'),0,.055,0,.007);break;
+ case 'glassdiv':case 'window':{
+ let fr=mat(colour,'metal');b(g,w-.08,h-.08,.032,mat('#b5d4d7','glass'),0,h/2,0,.001);for(let x of [-w/2+.02,0,w/2-.02])b(g,.045,h,d,fr,x,h/2,0,.006);for(let y of [.03,h-.03])b(g,w,.06,d,fr,0,y,0,.006);
+ break}
+ case 'slats':for(let i=0;i<17;i++)b(g,.057,h,d,wood,-w/2+.03+i*(w-.06)/16,h/2,0,.006);break;
+ case 'door':b(g,w,h,.09,wood,0,h/2,0,.01);for(const x of [-w/2+.035,w/2-.035])b(g,.075,h,.16,wood,x,h/2,0,.005);b(g,w,.075,.16,wood,0,h-.04,0,.005);b(g,.12,.025,.08,dark,w*.32,h*.48,.075,.01);break;
+ case 'arclamp':case 'floorlamp':{
+ const mm=mat(colour,'metal');cy(g,.24,.25,.065,mm,0,.032,0);let points=[];
+ if(a.type==='arclamp'){for(let i=0;i<=32;i++){let t=i/32;points.push(new THREE.Vector3(.93*t, .065+2.02*t+.36*Math.sin(Math.PI*t),0));}const curve=new THREE.CatmullRomCurve3(points);mesh(g,new THREE.TubeGeometry(curve,48,.022,12,false),mm);cy(g,.24,.29,.34,mat('#d6c4a6','fabric'),.93,1.88,0);}
+ else{rod(g,[0,.07,0],[0,1.6,0],.026,mm);cy(g,.2,.27,.33,mat('#e0d2b7','fabric'),0,1.59,0)}
+ break}
+ case 'tablelamp':cy(g,.085,.13,.27,mat('#a0957d','shine'),0,.135,0);ell(g,.43,.24,.43,mat('#e9d9bd','shine'),0,.39,0);break;
+ case 'pendant':rod(g,[0,0,0],[0,.48,0],.014,dark);ell(g,.55,.34,.55,mat('#efe4cc','shine'),0,.19,0);break;
+ case 'rug':{
+ b(g,w,.025,d,mat(colour,'fabric'),0,.014,0,.01);for(let j=0;j<2;j++)for(let i=0;i<44;i++)rod(g,[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2-.004)],[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2+.035)],.004,mat('#cbbfa6','fabric'));break}
+ case 'tree':case 'ficus':case 'palm':{
+ const pot=mat('#b4a58d','noise');cy(g,.23,.18,.46,pot,0,.23,0);cy(g,.21,.21,.02,mat('#5b4531'),0,.45,0);const trunk=mat('#705739','wood');const rand=rng(97+a.id.length);
+ rod(g,[0,.45,0],[.035,h*.85,-.01],.035,trunk);
+ for(let i=0;i<14;i++){let t=i*.91,yy=.86+(i%5)/5*(h-.9),r=.22+(i%4)*.11;let x=Math.cos(t)*r,z=Math.sin(t)*r;rod(g,[.02,yy-.12,0],[x,yy+.13,z],.013,trunk);for(let j=0;j<(a.type==='ficus'?5:8);j++){let size=a.type==='ficus'?.28:a.type==='palm'?.32:.14;let leaf=ell(g,size,size*.32,size*.48,mat(new THREE.Color(colour).multiplyScalar(.78+rand()*.35).getStyle()),x+(rand()-.5)*.29,yy+.10+rand()*.30,z+(rand()-.5)*.29);leaf.rotation.set(rand()*.9,t+rand(),rand()*.8);}}
+ break}
+ case 'art':{
+ b(g,w,h,.052,wood,0,h/2,0,.009);const cv=document.createElement('canvas');cv.width=256;cv.height=300;const c=cv.getContext('2d');c.fillStyle='#e7dac5';c.fillRect(0,0,256,300);c.fillStyle='#b9b39e';c.fillRect(0,60,256,90);c.fillStyle=colour;c.fillRect(0,175,256,60);c.fillStyle='#8d8970';c.fillRect(0,233,256,67);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(g,new THREE.PlaneGeometry(w-.055,h-.055),new THREE.MeshBasicMaterial({map:t}),0,h/2,.03);break}
+ case 'mirror':ell(g,w,h,.06,mat(colour,'metal'),0,h/2,0);ell(g,w-.055,h-.06,.065,mat('#b7c8c5','metal'),0,h/2,.018);break;
+ case 'vase':{
+ const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.09,0),new THREE.Vector2(.125,.10),new THREE.Vector2(.13,.22),new THREE.Vector2(.085,.31),new THREE.Vector2(.055,.37),new THREE.Vector2(.058,.43),new THREE.Vector2(.042,.43),new THREE.Vector2(.04,.35)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'shine'));break}
+ case 'books':for(let i=0;i<3;i++){let o=b(g,w-i*.025,.04,d-i*.025,mat(['#d8cdb9','#766b5a','#b1bca3'][i]),0,i*.043+.02,0,.005);o.rotation.y=i*.06}break;
+ case 'curtain':for(let i=0;i<18;i++)b(g,w/18+.009,h,.09+Math.sin(i*1.3)*.041,upholstery,-w/2+(i+.5)*w/18,h/2,Math.sin(i*1.3)*.055,.025);break;
+ }
+ return g;
+}
+export const DEFAULT_ITEMS=[
+ {id:'s1',asset:'sonoma',x:-1.45,z:-2.18,y:0,rotation:0,color:'#e4ddce'},
+ {id:'s2',asset:'linden',x:2.15,z:-.33,y:0,rotation:-.6,color:'#a66c43'},
+ {id:'s3',asset:'archer',x:-.25,z:-.38,y:0,rotation:0,color:'#69462d'},
+ {id:'s4',asset:'wool',x:-.40,z:-.42,y:0,rotation:0,color:'#d7c9b5'},
+ {id:'s5',asset:'olive',x:3.48,z:-2.65,y:0,rotation:0,color:'#657050'},
+ {id:'s6',asset:'arc',x:-3.43,z:-1.78,y:0,rotation:.65,color:'#ad8d53'},
+ {id:'s7',asset:'bento',x:-3.82,z:.75,y:0,rotation:Math.PI/2,color:'#ba9062'},
+ {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
+ {id:'s9',asset:'vase',x:-.38,z:-.44,y:.43,rotation:0,color:'#f1eee7'},
+ {id:'s10',asset:'books',x:.20,z:-.24,y:.43,rotation:.15,color:'#d7c9b5'}
+];
