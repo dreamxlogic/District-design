@@ -1,6 +1,6 @@
 # District Design
 
-An original, iPad-first browser decorating game. This is checkpoint 0.1.1: the Riverside Apartment **interaction and rendering prototype**, not the final V1 release.
+An original, iPad-first browser decorating game. This is checkpoint 0.2.0: the Riverside Apartment **interaction and rendering prototype**, not the final V1 release.
 
 ## Run
 
@@ -24,9 +24,9 @@ The production build is `npm run build` and can be served by a static web host f
 
 ## Current limitations
 
-This checkpoint uses original **procedural placeholder-quality assets** to test placement and interface integration. They do not yet match the approved photorealistic visual target. We need a substantial asset upgrade using original or appropriately licensed high-detail GLB/glTF models and refined lighting/textures, plus performance tuning on physical iPads. No Sims assets are included.
+This checkpoint uses original **procedural development-quality assets** to test placement and interface integration. They do not yet match the approved photorealistic visual target. We need a substantial asset upgrade using original or appropriately licensed high-detail GLB/glTF models and refined lighting/textures, plus performance tuning on physical iPads. No Sims assets are included.
 
-Only the Riverside living room is built. Build components are scene objects; full editable architecture with dynamic room topology, actual door/window openings, structural wall editing and floorplan persistence is a later implementation. Cutaway/overhead are early camera presets, not final intelligent wall cutaways. Collision checking uses conservative oriented model bounds; architectural topology and countertop placement are preliminary. Career, assignment selection, client rewards and additional properties are not fully implemented; the demo brief is illustrative. Daylight and individual fixture behavior are preliminary. Save data is browser-local; exported projects are JSON backups and do not yet have an import interface.
+Only the Riverside living room is built. Doors and windows snap to the three existing perimeter walls and create real rectangular cutouts; interior partition creation remains a standalone component. Openings in added interior partitions, dynamic room topology, structural wall editing and multi-room floorplans remain future work. Cutaway/overhead are early camera presets, not final intelligent wall cutaways. Collision checking uses conservative oriented model bounds. Surface accessories attach to tables and desks and follow their transforms; advanced room topology, shelving and individual wall finish UV continuity remain preliminary. Career, assignment selection, client rewards and additional properties are not fully implemented; the demo brief is illustrative. Daylight and individual fixture behavior are preliminary. Save data is browser-local; exported projects are JSON backups and do not yet have an import interface.
 
 ## Development checkpoints
 
@@ -58,3 +58,12 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Slower orbit, pan, wheel/pinch zoom, zoom buttons and walkthrough keyboard speed.
 - Grid overlay and shared placement rules enforce snapping and wall contact during movement; interior building components are also physical blockers.
 - Placement regression tests: run `npm test`. Physical iPad validation remains outstanding.
+
+## 0.2.0 — architecture and visual foundation
+
+- Three perimeter walls are dynamically meshed around openings. Windows, doors, art, mirrors, curtains and sconces align to a wall and can change position, wall and height where appropriate.
+- Select a window/door to swap styles. The initial panoramic window and sheers are property-included, selectable and removable. Removing or moving an opening restores its previous wall area.
+- Table lamps, books, bowls and vases snap to suitable furniture surfaces, and move/rotate with the support. Deleting a support detaches its accessories to the floor.
+- Improved procedural fabric/wood textures, curtain folds, furniture details, window/door geometry, reflection environment, local light fixtures and contact shadows. Overhead camera fits the whole room.
+- No downloaded or third-party 3D assets. This is the first visual checkpoint, not the final photorealistic asset pass.
+- 13 regression tests cover wall geometry, collision, mounted items and surface anchors. Physical iPad testing remains outstanding.

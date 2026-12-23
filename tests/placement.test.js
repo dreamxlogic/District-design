@@ -63,3 +63,63 @@ test('existing furniture overlap checks remain distinct from hard wall constrain
 test('starter layout fits the room with all assets including wall art',()=>{
  for(const i of DEFAULT_ITEMS)assert.ok(P.insideRoom(P.fitRoom(i,false)),i.id);
 });
+
+const M=await import('../src/mounts.js');
+test('wall-mounted openings align to all three perimeter walls and survive grid snapping',()=>{
+ for(const wall of Object.keys(M.WALLS))for(const id of ['window','door','panoramic','frenchdoor','casement','abstract','mirror','curtain','sconce']){
+  const a=BY_ID[id],q=M.mountWall(item(id,0,0),wall,99,M.defaultWallHeight(a),true);
+  assert.equal(q.wall,wall);assert.equal(q.rotation,M.WALLS[wall].angle);
+  assert.equal(M.wallMountError(q,[]),null);assert.equal(P.obstruction(q,[],true),null);
+  if(a.type==='door')assert.equal(q.y,0);
+  const local=M.wallLocal(wall,q.x,q.z);
+  assert.ok(Math.abs(local.along-q.along)<1e-7);
+  assert.ok(M.isOpening(a)?Math.abs(local.depth)<1e-7:local.depth>0);
+ }
+});
+test('window and door subtract actual rectangular areas from walls; removal restores solid wall',()=>{
+ for(const wall of Object.keys(M.WALLS)){
+  const window=M.mountWall(item('window',0,0),wall,-1.65,.85,false);
+  const door=M.mountWall(item('door',0,0),wall,1.65,0,false);
+  const panels=M.wallPanels(wall,[window,door]),holes=[M.wallRect(window),M.wallRect(door)];
+  for(const p of panels)for(const h of holes)assert.equal(M.rectsOverlap(p,h),false);
+  const area=panels.reduce((n,p)=>n+(p.x1-p.x0)*(p.y1-p.y0),0);
+  assert.ok(Math.abs(area-(M.WALLS[wall].length*M.ROOM.h-BY_ID.window.w*BY_ID.window.h-BY_ID.door.w*BY_ID.door.h))<1e-6);
+  assert.equal(M.wallPanels(wall,[]).length,1);
+ }
+});
+test('openings cannot overlap; curtains may cover windows but artwork cannot',()=>{
+ const window=M.mountWall(item('window',0,0),'back',0,.8,false);
+ const door=M.mountWall(item('door',0,0),'back',0,0,false);
+ const curtain=M.mountWall(item('curtain',0,0),'back',0,.4,false);
+ const art=M.mountWall(item('abstract',0,0),'back',0,1.25,false);
+ assert.equal(M.wallMountError(door,[window]),'wall');
+ assert.equal(M.wallMountError(curtain,[window]),null);
+ assert.equal(M.wallMountError(art,[window]),'wall');
+ assert.equal(M.wallMountError(curtain,[door]),'wall');
+ const away=M.searchWallPlacement(door,[window],'back',true);assert.ok(away&&M.wallMountError(away,[window])===null);
+});
+test('door clearance blocks furniture even when overlap is allowed',()=>{
+ const door=M.mountWall(item('door',0,0),'back',0,0,false);
+ const chair=item('linden',0,-2.9);
+ assert.equal(P.obstruction(chair,[door],true),'wall');
+ assert.equal(P.obstruction(item('linden',2,-2.9),[door],true),null);
+});
+test('accessories attach to furniture tops and follow their movement and rotation',()=>{
+ const table=item('atlas',0,0,0),vase=item('vase',0,0);
+ const q=M.mountSurface(vase,table,.55,.12,true);assert.ok(q);
+ assert.equal(q.y,BY_ID.atlas.h);assert.equal(q.supportId,table.id);
+ const changed={...table,x:1,z:2,rotation:Math.PI/2};const r=M.followSurface(q,changed);
+ assert.ok(Math.abs(r.x-(1+q.supportV))<1e-6&&Math.abs(r.z-(2-q.supportU))<1e-6);
+ assert.equal(r.rotation,Math.PI/2);assert.equal(M.followSurface(q,null).y,0);
+ const lamp=M.mountSurface(item('mushroom',0,0),item('milo',0,0),0,0,true);
+ assert.ok(lamp,'small lamp fits the side table');
+});
+test('surface props stay on a tabletop and avoid other attached props',()=>{
+ const table=item('atlas',2,2,Math.PI/4);
+ const a=M.mountSurface(item('vase',2,2),table,100,100,true);
+ const local=M.surfaceLocal(table,a.x,a.z);
+ assert.ok(Math.abs(local.u)<BY_ID.atlas.w/2&&Math.abs(local.v)<BY_ID.atlas.d/2);
+ const b={...a,id:'second'};
+ assert.equal(P.obstruction(a,[b],false),'occupied');
+ assert.equal(P.obstruction(a,[b],true),null);
+});

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { BY_ID, makeAsset } from './assets.js';
 
-export const ROOM={w:9,d:7,h:3.4};
-export const GRID=.25;
+import { ROOM, GRID, isWallMount, isOpening, wallMountError, isSurfaceAsset } from './mounts.js';
+export { ROOM, GRID };
 export const ROTATION_STEP=Math.PI/12;
 const INNER={minX:-ROOM.w/2+.12,maxX:ROOM.w/2-.08,minZ:-ROOM.d/2+.075,maxZ:ROOM.d/2-.02};
 const EPS=.00001, cache=new Map();
@@ -25,7 +25,8 @@ export function localBounds(asset){
   return bounds;
 }
 export function footprint(item){
-  const b=localBounds(BY_ID[item.asset]);if(!b)return null;
+  let b=localBounds(BY_ID[item.asset]);if(!b)return null;
+  if(item.wall&&BY_ID[item.asset]?.type==='door')b={...b,maxZ:Math.max(b.maxZ,.80)};
   const angle=item.rotation||0,c=Math.cos(angle),s=Math.sin(angle);
   const lx=(b.minX+b.maxX)/2,lz=(b.minZ+b.maxZ)/2;
   const hx=(b.maxX-b.minX)/2,hz=(b.maxZ-b.minZ)/2;
@@ -65,13 +66,16 @@ function intersects(a,b,tolerance){
   return true;
 }
 export function obstruction(item,items,allowOverlap=false){
-  if(!insideRoom(item))return 'wall';
+  if(item.wall&&isWallMount(BY_ID[item.asset])){const error=wallMountError(item,items);if(error)return error;}else if(!insideRoom(item))return 'wall';
   const asset=BY_ID[item.asset],a=footprint(item);
   if(!a)return null;
   for(const other of items){
     if(other.id===item.id)continue;
-    const bAsset=BY_ID[other.asset],wall=architecture(asset)||architecture(bAsset);
-    if(!wall&&(allowOverlap||!solid(asset)||!solid(bAsset)))continue;
+    const bAsset=BY_ID[other.asset];
+    if(item.wall&&other.wall)continue;
+    const wall=architecture(asset)||architecture(bAsset);
+    const props=isSurfaceAsset(asset)&&isSurfaceAsset(bAsset)&&item.supportId&&item.supportId===other.supportId;
+    if(!wall&&(allowOverlap||!props&&(!solid(asset)||!solid(bAsset))))continue;
     const b=footprint(other);
     if(b&&intersects(a,b,wall?0:.025))return wall?'wall':'occupied';
   }

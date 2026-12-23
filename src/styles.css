@@ -13,3 +13,5 @@
 .category-select select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .category-select svg{position:absolute;right:12px;top:12px;color:#60665a;pointer-events:none;width:18px;height:18px}
 @media(max-width:1100px){.categories{padding:0 9px 11px}}
+.detail-select{width:100%;border:1px solid #dddcd6;border-radius:9px;padding:11px 9px;background:#f7f7f4;color:#33392f;font-size:13px}
+.field-label{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#575e53;margin:10px 0 6px}.field-label span{font-variant-numeric:tabular-nums;color:#777e70}.mount-controls .range{margin:0 0 5px}
