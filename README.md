@@ -81,3 +81,10 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Shared high-detail wood and stone normal textures extend to room finishes. The snap grid shows during active dragging rather than obscuring the resting room.
 - New furnished starters use a more composed layout, added warm lamp and accessories, and a new larger rug option. Existing projects retain the prior rug dimensions and their saved layout.
 - Still requires visual validation on a real iPad; this is real-time WebGL lighting, not an offline path-traced render.
+
+## 0.3.0 — graphics presets and photo mode
+
+- Graphics & photo toolbar opens Performance, High and Ultra settings, saved separately from the design. Ultra adds optional screen-space ambient occlusion with a direct-render fallback on unsupported devices.
+- Photo capture preserves the current camera framing, temporarily hides placement/selection overlays and renders a downloadable PNG with a 2048-pixel longest edge and finer shadows. Restores the editor settings after capture.
+- No commercial software, model subscriptions, cloud GPU service or paid hosting was added. All geometry and textures are original and reproducible locally.
+- 17 automated tests (including all Blender model loading and bounds, camera limits, existing placement rules, quality presets and photo dimensions); production build verified. Actual GPU shader output, physical iPad performance and Safari photo export still need user-device validation.

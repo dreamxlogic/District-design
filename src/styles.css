@@ -21,3 +21,14 @@ html,body{overscroll-behavior:none}
 #studio img{-webkit-user-drag:none;pointer-events:none}
 .canvas-host,.canvas-host canvas{touch-action:none;overscroll-behavior:contain}
 .catalog-grid,.inspector-body{overscroll-behavior:contain}
+
+/* Graphics selection and a clean photo preview. */
+.graphics-modal{max-width:490px}
+.quality-options{display:grid;gap:8px;margin:14px 0 2px}
+.quality-option{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 13px;background:#fafaf7;text-align:left}
+.quality-option.active{border-color:var(--accent);background:#eff1e8;color:var(--accent-deep)}
+.quality-option small{display:block;color:#75786d;font-size:12px;line-height:1.4;margin-top:3px}
+.quality-option svg{width:20px;height:20px;flex:none}
+.photo-modal{max-width:800px;max-height:90dvh;overflow:auto}
+.captured-room{width:100%;max-height:66dvh;object-fit:contain;border-radius:9px;background:#e9e7e1}
+.photo-download{text-decoration:none}
