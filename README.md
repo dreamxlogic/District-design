@@ -88,3 +88,10 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Photo capture preserves the current camera framing, temporarily hides placement/selection overlays and renders a downloadable PNG with a 2048-pixel longest edge and finer shadows. Restores the editor settings after capture.
 - No commercial software, model subscriptions, cloud GPU service or paid hosting was added. All geometry and textures are original and reproducible locally.
 - 17 automated tests (including all Blender model loading and bounds, camera limits, existing placement rules, quality presets and photo dimensions); production build verified. Actual GPU shader output, physical iPad performance and Safari photo export still need user-device validation.
+
+## 0.3.1 — visual review polish
+
+- Live desktop browser test of 0.3.0 confirmed the editor, quality selection and captured-photo preview. The review revealed a cropped armchair, overly noisy walls and excessive fabric wrinkles.
+- Smoother original upholstered shapes, refined leather and wool shading, subdued wood grain, warm painted walls, a clearer window view, a recentered walkthrough camera and new tabletop hydrangea arrangement.
+- The placement envelope now includes both the procedural fallback and Blender-model bounds; regression tests check rotated high-detail meshes at the room edges.
+- Existing saved layouts are not overwritten. The redesigned furnished starter is available from Project menu → Furnished starter after exporting any existing design.

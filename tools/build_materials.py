@@ -36,12 +36,12 @@ save('leather',h,.93+.023*noise1+.033*soft+.014*fine,.90)
 phase=2*np.pi*(Y*67+0.42*np.sin(X*4*np.pi)+.20*np.sin(X*8*np.pi)+.12*noise(16))
 g=np.sin(phase);wide=np.sin(phase*.0+2*np.pi*(Y*13+.16*np.sin(2*np.pi*X)))
 h=.11*g+.09*wide+.05*fine
-save('wood',h,.82+.073*g+.064*wide+.035*soft+.019*fine,.60)
+save('wood',h,.86+.038*g+.032*wide+.024*soft+.012*fine,.60)
 # soft loop wool: staggered, bent raised yarn loops with variable fibre tone
 p=2*np.pi*(X*29+.25*np.sin(2*np.pi*Y*36));q=2*np.pi*Y*38
 loops=(.5+.5*np.cos(p))*(.55+.45*np.cos(q))+.30*np.cos(q+.35*np.sin(p))
 h=.42*loops+.10*noise1+.09*fine
-save('wool',h,.84+.09*loops+.045*noise1+.028*fine,1.65)
+save('wool',h,.88+.052*loops+.027*noise1+.016*fine,1.65)
 # travertine and matte plaster
 h=.17*noise(24)+.12*noise1+.09*fine
 save('stone',h,.89+.045*soft+.035*noise1+.019*fine,.44)

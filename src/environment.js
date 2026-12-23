@@ -58,17 +58,17 @@ export function makeCityExterior(scene){
  ground.position.set(0,-.17,-24);ground.rotation.x=-Math.PI/2;group.add(ground);
  // Layered tree canopies: original irregular clustered leaves instead of giant spherical crowns.
  for(let i=0;i<26;i++){
-  const x=(random()-.5)*48,z=-7.5-random()*15,h=2.9+random()*3.2;
+  const x=(random()-.5)*48,z=-7.5-random()*15,h=2.1+random()*2.0;
   trunks.push({p:[x,h*.34,z],s:[.095,h*.68,.095],r:[0,0,(random()-.5)*.13]});
-  const radius=.85+random()*.65;
-  for(let j=0;j<82;j++){
-   const a=random()*Math.PI*2,b=Math.acos(2*random()-1),r=radius*Math.cbrt(random()),scale=.24+random()*.40;
-   const c=new THREE.Color(['#687a43','#899653','#7c8649','#b2b77a','#536d43'][Math.floor(random()*5)]);
+  const radius=.68+random()*.57;
+  for(let j=0;j<120;j++){
+   const a=random()*Math.PI*2,b=Math.acos(2*random()-1),r=radius*Math.cbrt(random()),scale=.13+random()*.23;
+   const c=new THREE.Color(['#526837','#768543','#61733d','#969d62','#465f38'][Math.floor(random()*5)]);
    leaves.push({p:[x+r*Math.sin(b)*Math.cos(a),h*.76+r*Math.cos(b)*1.08,z+r*Math.sin(b)*Math.sin(a)],s:[scale,scale*(.8+random()*.45),scale],r:[random()*3,random()*3,random()*3],c:c.getHex()});
   }
  }
  batch(group,new THREE.CylinderGeometry(.80,1,1,7),material('#716149'),trunks);
- const foliage=batch(group,new THREE.IcosahedronGeometry(1,1),material('#fff',.98),leaves);
+ const foliage=batch(group,new THREE.IcosahedronGeometry(1,0),material('#fff',.98),leaves);
  // A slim dark balcony rail just beyond the back glazing, with physical spacing.
  const rail=[];
  for(let i=0;i<19;i++)rail.push({p:[-4.5+i*.5,.55,-4.43],s:[.042,1.1,.042]});

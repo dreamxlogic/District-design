@@ -46,6 +46,7 @@ const assets=[
  ['abstract','Decor','Artwork','Olive Horizon',280,'art','moss',.87,.06,1.0],
  ['mirror','Decor','Mirrors','Ellipse Mirror',230,'mirror','brass',.64,.09,1.05],
  ['vase','Decor','Accessories','Stoneware Vase',55,'vase','white',.28,.28,.45],
+ ['bloom','Decor','Accessories','Hydrangea Arrangement',145,'vase','cream',.46,.46,.57],
  ['bowl','Decor','Accessories','Travertine Catchall',75,'bowl','cream',.34,.34,.12],
  ['books','Decor','Accessories','Table Books',65,'books','cream',.4,.28,.14],
  ['curtain','Decor','Curtains','Linen Drapes',380,'curtain','linen',1.08,.19,2.65],
@@ -307,6 +308,22 @@ export function makeAsset(a,colour=a.color){
  }c.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(g,new THREE.PlaneGeometry(w-.055,h-.055),new THREE.MeshBasicMaterial({map:t}),0,h/2,.03);break}
  case 'mirror':ell(g,w,h,.06,mat(colour,'metal'),0,h/2,0);ell(g,w-.055,h-.06,.065,mat('#b7c8c5','metal'),0,h/2,.018);break;
  case 'vase':{
+ if(a.id==='bloom'){
+  const vasePts=[new THREE.Vector2(.0,.012),new THREE.Vector2(.086,.012),new THREE.Vector2(.100,.052),new THREE.Vector2(.09,.20),new THREE.Vector2(.075,.231),new THREE.Vector2(.081,.235),new THREE.Vector2(.089,.227),new THREE.Vector2(.10,.048),new THREE.Vector2(0,.012)];
+  const glass=mat('#b6c4b4','glass').clone();glass.opacity=.42;mesh(g,new THREE.LatheGeometry(vasePts,48),glass);cy(g,.086,.086,.115,mat('#b9c7b4','glass'),0,.09,0);
+  const rand=rng(183),green=mat('#61734b'),petals=[],leafPositions=[];
+  for(let j=0;j<9;j++){
+   const t=j*2.39996,r=j===0?0:.08+rand()*.06,x=r*Math.cos(t),z=r*Math.sin(t),yy=.41+rand()*.085;
+   rod(g,[(rand()-.5)*.08,.04,(rand()-.5)*.08],[x,yy,z],.005,green);
+   for(let k=0;k<3;k++){const az=t+k*2.09,ly=.24+k*.06;leafPositions.push([x*.65+Math.cos(az)*.07,ly,z*.65+Math.sin(az)*.07,az])}
+   for(let k=0;k<12;k++){let ang=k*2.39996,rad=.053*Math.sqrt(k/12),px=x+Math.cos(ang)*rad,pz=z+Math.sin(ang)*rad,py=yy+.043*Math.sqrt(1-k/12);for(let m=0;m<4;m++){let p=m*Math.PI/2+ang;petals.push([px+Math.cos(p)*.012,py,pz+Math.sin(p)*.012,p]);}}
+  }
+  const dummy=new THREE.Object3D(),petalMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,6),mat(colour,'flat'),petals.length);
+  petals.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(.2,a,.16);dummy.scale.set(.020,.008,.014);dummy.updateMatrix();petalMesh.setMatrixAt(i,dummy.matrix);petalMesh.setColorAt(i,new THREE.Color().setScalar(.80+rand()*.20));});g.add(petalMesh);
+  const leaves=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,7),green,leafPositions.length);
+  leafPositions.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(.24,a,.4);dummy.scale.set(.077,.013,.035);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix)});g.add(leaves);break
+ }
+
  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.09,0),new THREE.Vector2(.125,.10),new THREE.Vector2(.13,.22),new THREE.Vector2(.085,.31),new THREE.Vector2(.055,.37),new THREE.Vector2(.058,.43),new THREE.Vector2(.042,.43),new THREE.Vector2(.04,.35)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'shine'));break}
  case 'books':for(let i=0;i<3;i++){let o=b(g,w-i*.025,.04,d-i*.025,mat(['#d8cdb9','#766b5a','#b1bca3'][i]),0,i*.043+.02,0,.005);o.rotation.y=i*.06}break;
  case 'curtain':{
@@ -325,14 +342,14 @@ export function makeAsset(a,colour=a.color){
 }
 export const DEFAULT_ITEMS=[
  {id:'s1',asset:'sonoma',x:-1.30,z:-1.92,y:0,rotation:0,color:'#e4ddce'},
- {id:'s2',asset:'linden',x:1.95,z:-.05,y:0,rotation:-.6,color:'#a66c43'},
+ {id:'s2',asset:'linden',x:1.83,z:-.68,y:0,rotation:-.6,color:'#915734'},
  {id:'s3',asset:'archer',x:-.85,z:.03,y:0,rotation:0,color:'#69462d'},
  {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
- {id:'s5',asset:'olive',x:3.10,z:-2.42,y:0,rotation:0,color:'#657050'},
- {id:'s6',asset:'arc',x:1.30,z:-2.30,y:0,rotation:.65,color:'#ad8d53'},
+ {id:'s5',asset:'olive',x:2.92,z:-2.42,y:0,rotation:0,color:'#657050'},
+ {id:'s6',asset:'arc',x:1.25,z:-2.30,y:0,rotation:.65,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
- {id:'s9',asset:'vase',x:-.95,z:-.06,y:.43,rotation:0,color:'#f1eee7'},
+ {id:'s9',asset:'bloom',x:-.97,z:-.12,y:.43,rotation:0,color:'#e7dfc4'},
  {id:'s10',asset:'books',x:-.48,z:.20,y:.43,rotation:.15,color:'#d7c9b5'},
  {id:'s11',asset:'mushroom',x:-1.88,z:-3.12,y:.78,rotation:0,color:'#e1d3ba'},
  {id:'s12',asset:'bowl',x:-.58,z:-3.12,y:.78,rotation:0,color:'#b29d80'}

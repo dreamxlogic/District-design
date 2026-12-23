@@ -18,7 +18,7 @@ export class StudioScene {
  constructor(container,handlers={}){
  this.container=container;this.handlers=handlers;this.quality='high';this.ao=null;this.aoAvailable=true;
  this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#cbdceb');this.scene.fog=new THREE.Fog('#d5e0e7',21,68);
- this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.06;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
+ this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
  try{this.reflectionMap=createDaylightEnvironment(this.renderer);this.scene.environment=this.reflectionMap.texture;this.scene.environmentIntensity=.58;}catch(e){console.warn('Reflection environment unavailable',e)}
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
@@ -51,7 +51,7 @@ export class StudioScene {
  this.trim=[];this.wallMaterials={};this.openingKey=null;
  for(const [name,def] of Object.entries(WALLS)){
   const group=new THREE.Group();group.position.set(def.x,0,def.z);group.rotation.y=def.angle;group.userData.surface=name;this.arch.add(group);this.walls.set(name,group);
-  this.wallMaterials[name]=surfaceMaterial('#e0d5c5','stone',3,3,.085);
+  this.wallMaterials[name]=mat('#d8cbbb','plaster');
  }
  this.rebuildWalls([]);
  }
@@ -115,7 +115,7 @@ export class StudioScene {
  }
  setSnap(value){this.snap=!!value;this.grid.visible=this.snap&&Boolean(this.drag);this.dirty=true}
  resize(){
- let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(54+(1-Math.min(1,w/h))*29,54,74);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
+ let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(60+(1-Math.min(1,w/h))*29,60,77);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
  }
  setQuality(value){
   const name=validQuality(value),profile=QUALITY_PROFILES[name];this.quality=name;
@@ -163,8 +163,8 @@ export class StudioScene {
  if(mode==='overhead'){camera.position.set(0,14,.001);camera.up.set(0,0,-1)}
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
- }else{camera=new THREE.PerspectiveCamera(54,1,.05,100);camera.position.set(2.93,1.70,3.18)}
- this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.24;this.controls.rotateSpeed=.32;this.controls.panSpeed=.45;this.controls.zoomSpeed=.42;this.controls.enablePan=false;this.controls.minDistance=1.15;this.controls.maxDistance=18;this.controls.minZoom=.65;this.controls.maxZoom=1.65;this.controls.target.set(mode==='walk'?-0.44:0,mode==='walk'?1.12:.10,mode==='walk'?-1.42:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
+ }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(.72,1.66,3.18)}
+ this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.24;this.controls.rotateSpeed=.32;this.controls.panSpeed=.45;this.controls.zoomSpeed=.42;this.controls.enablePan=false;this.controls.minDistance=1.15;this.controls.maxDistance=18;this.controls.minZoom=.65;this.controls.maxZoom=1.65;this.controls.target.set(mode==='walk'?.34:0,mode==='walk'?1.05:.10,mode==='walk'?-1.42:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
  if(mode==='walk'){
   this.controls.minAzimuthAngle=-.65;this.controls.maxAzimuthAngle=.95;
   this.controls.minPolarAngle=1.29;this.controls.maxPolarAngle=1.55;
@@ -177,7 +177,7 @@ export class StudioScene {
  if(!initial)this.handlers.onCamera?.(mode)
  }
  zoom(delta){if(this.camera.isOrthographicCamera){this.camera.zoom=THREE.MathUtils.clamp(this.camera.zoom*delta,this.controls.minZoom,this.controls.maxZoom);this.camera.updateProjectionMatrix();this.dirty=true}else{const d=this.camera.position.clone().sub(this.controls.target);this.camera.position.copy(this.controls.target).add(d.setLength(THREE.MathUtils.clamp(d.length()/delta,this.controls.minDistance,this.controls.maxDistance)));this.controls.update()}}
- setTime(value,lamps=true){this.shadowDirty=true;let light=Number(value);let f=light/100;this.sun.intensity=.08+f*4.7;this.ambient.intensity=.38+f*.76;this.fill.intensity=.19+f*.50;this.scene.environmentIntensity=.27+f*.52;this.lampsOn=lamps;this.warmLight.intensity=0;for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;this.scene.background.set(new THREE.Color('#737a8d').lerp(new THREE.Color('#cbdceb'),f));this.renderer.toneMappingExposure=1.06;this.dirty=true}
+ setTime(value,lamps=true){this.shadowDirty=true;let light=Number(value);let f=light/100;this.sun.intensity=.08+f*4.3;this.ambient.intensity=.29+f*.68;this.fill.intensity=.15+f*.40;this.scene.environmentIntensity=.22+f*.45;this.lampsOn=lamps;this.warmLight.intensity=0;for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;this.scene.background.set(new THREE.Color('#737a8d').lerp(new THREE.Color('#cbdceb'),f));this.renderer.toneMappingExposure=.98;this.dirty=true}
  setItems(items){this.shadowDirty=true;
  this.dirty=true;this.itemData=items;
  let ids=new Set(items.map(i=>i.id));
@@ -186,7 +186,7 @@ export class StudioScene {
  if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset||heroLoaded(a.id)&&!obj.userData.hero){if(obj)this.root.remove(obj);obj=makeDisplayAsset(a,item.color);obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
  obj.position.set(item.x,item.y||0,item.z);obj.rotation.y=item.rotation||0;this.updateContact(item);
  if(a.mode==='Lighting'){
-  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?12:a.type==='pendant'?20:16;this.scene.add(light);this.fixtureLights.set(item.id,light)}
+  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?8:a.type==='pendant'?16:9;this.scene.add(light);this.fixtureLights.set(item.id,light)}
   light.position.set(item.x+(a.type==='arclamp'?.8*Math.cos(item.rotation||0):0),item.y+(a.type==='pendant'?.19:a.h*.77),item.z-(a.type==='arclamp'?.8*Math.sin(item.rotation||0):0));
  }}
  this.rebuildWalls(items);this.applyWallVisibility();
@@ -195,7 +195,7 @@ export class StudioScene {
  setFinish(state,finishes){
  const finishKey=JSON.stringify(state);if(this.finishKey===finishKey)return;this.finishKey=finishKey;this.dirty=true;
  const find=id=>finishes.find(f=>f.id===id);
- for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):surfaceMaterial('#e0d5c5','stone',3,3,.085);}this.openingKey=null;
+ for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):mat('#d8cbbb','plaster');}this.openingKey=null;
  const floor=find(state.floor?.id);if(floor){let col=state.floor.color||floor.color;for(let i=0;i<this.planks.length;i++){let c=new THREE.Color(col).multiplyScalar(.88+(i%11)*.021);this.planks[i].material=surfaceMaterial(c.getStyle(),floor.pattern==='tile'?'stone':'wood',1,1,.26)}}
  else{for(let i=0;i<this.planks.length;i++){let c=new THREE.Color('#b89370').multiplyScalar(.86+(i%11)*.017);this.planks[i].material=surfaceMaterial(c.getStyle(),'wood',1,1,.27)}}
  const molding=find(state.molding?.id);this.trimMaterial=mat(state.molding?.color||molding?.color||'#e4dfd5');this.rebuildWalls(this.itemData);

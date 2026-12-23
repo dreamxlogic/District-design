@@ -2,6 +2,7 @@
 // The horizontal footprint comes from the rendered model, not the catalog's nominal size.
 import * as THREE from 'three';
 import { BY_ID, makeAsset } from './assets.js';
+import { HERO_IDS } from './heroModels.js';
 
 import { ROOM, GRID, isWallMount, isOpening, wallMountError, isSurfaceAsset } from './mounts.js';
 export { ROOM, GRID };
@@ -20,6 +21,13 @@ export function localBounds(asset){
     const model=makeAsset(asset);
     const b=new THREE.Box3().setFromObject(model,true);
     bounds={minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y};
+    // The detailed mesh is normalized to the catalog envelope. Keep the
+    // union of both silhouettes so async mesh swaps cannot introduce clipping.
+    if(HERO_IDS.has(asset.id)){
+      bounds.minX=Math.min(bounds.minX,-asset.w/2);bounds.maxX=Math.max(bounds.maxX,asset.w/2);
+      bounds.minZ=Math.min(bounds.minZ,-asset.d/2);bounds.maxZ=Math.max(bounds.maxZ,asset.d/2);
+      bounds.minY=Math.min(bounds.minY,0);bounds.maxY=Math.max(bounds.maxY,asset.h);
+    }
   }
   cache.set(asset.id,bounds);
   return bounds;

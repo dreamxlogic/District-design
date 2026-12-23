@@ -16,7 +16,7 @@ export function heroFile(id){return id==='woolgrand'?'wool':id}
 export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
-    const response=await fetch(base+'models/'+heroFile(id)+'.glb.gz');
+    const response=await fetch(base+'models/'+heroFile(id)+'.glb.gz?v=031');
     if(!response.ok)throw new Error('HTTP '+response.status);
     let data=await response.arrayBuffer();
     if(new Uint8Array(data)[0]===31){
@@ -30,31 +30,31 @@ export function requestHero(id){
   pending.set(id,task);
 }
 export function heroLoaded(id){return models.has(id)}
-function tex(name,normal,repeatX,repeatY){
-  const key=[name,normal,repeatX,repeatY].join('_');
+function tex(name,normal,repeatX,repeatY,rotation=0){
+  const key=[name,normal,repeatX,repeatY,rotation].join('_');
   if(!textures.has(key)){
-    let t=textureLoader.load(base+'materials/'+name+'-'+(normal?'normal':'base')+'.jpg',()=>{for(const fn of textureListeners)fn()},undefined,()=>{});
+    let t=textureLoader.load(base+'materials/'+name+'-'+(normal?'normal':'base')+'.jpg?v=031',()=>{for(const fn of textureListeners)fn()},undefined,()=>{});
     t.colorSpace=normal?THREE.NoColorSpace:THREE.SRGBColorSpace;
-    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.anisotropy=4;textures.set(key,t);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.rotation=rotation;t.center.set(.5,.5);t.anisotropy=4;textures.set(key,t);
   }return textures.get(key);
 }
 // Shared, color-neutral physically based textures; presets only tint base color.
-export function surfaceMaterial(color,kind='linen',rx=2,ry=2,normalStrength=.45){
-  const key=[color,kind,rx,ry,normalStrength].join('|');if(materials.has(key))return materials.get(key);
+export function surfaceMaterial(color,kind='linen',rx=2,ry=2,normalStrength=.45,rotation=0){
+  const key=[color,kind,rx,ry,normalStrength,rotation].join('|');if(materials.has(key))return materials.get(key);
   const roughness={leather:.53,wood:.51,wool:.96,linen:.90,knit:.91,stone:.84}[kind]??.75;
-  const m=new THREE.MeshStandardMaterial({color,roughness,map:tex(kind,false,rx,ry),normalMap:tex(kind,true,rx,ry),normalScale:new THREE.Vector2(normalStrength,normalStrength)});
+  const m=new THREE.MeshStandardMaterial({color,roughness,map:tex(kind,false,rx,ry,rotation),normalMap:tex(kind,true,rx,ry,rotation),normalScale:new THREE.Vector2(normalStrength,normalStrength)});
   materials.set(key,m);return m;
 }
 function roleMaterial(role,color,original){
   switch(role){
-    case 'tint_fabric':return surfaceMaterial(color,'linen',2,2,.4);
-    case 'tint_leather':return surfaceMaterial(color,'leather',2,2,.35);
-    case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.30);
-    case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.24);
-    case 'tint_rug':return surfaceMaterial(color,'wool',4,4,.52);
-    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',1.2,1.2,.64);
-    case 'sage_fabric':return surfaceMaterial('#81845f','linen',1.5,1.5,.45);
-    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',1.5,1.5,.45);
+    case 'tint_fabric':return surfaceMaterial(color,'linen',2,2,.22);
+    case 'tint_leather':return surfaceMaterial(color,'leather',2,2,.14);
+    case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.15,Math.PI/2);
+    case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.13,Math.PI/2);
+    case 'tint_rug':return surfaceMaterial(color,'wool',4,4,.32);
+    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',1.2,1.2,.38);
+    case 'sage_fabric':return surfaceMaterial('#81845f','linen',1.5,1.5,.24);
+    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',1.5,1.5,.24);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);
     case 'tint_leaf':return new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.77});

@@ -91,7 +91,7 @@ def cushion(name,pos,dim,mat,rounding=.095,tilt=0,wrinkle=.008,piping=False,n=18
         # A little material gathering, not a mathematically perfect box.
         grain=sin(x*9+y*3)*sin(z*7-y*4)+.42*cos(x*18+z*12)*sin(y*9)
         edge=(max(abs(x),abs(y),abs(z))-.65)
-        q+=direction*(wrinkle*grain*(.45+max(0,edge)))
+        q+=direction*(wrinkle*.23*grain*(.45+max(0,edge)))
         i=len(vs);vs.append(tuple(q));uv.append(((x+1)/2+.30*(z+1)/2,(y+1)/2+.35*(z+1)/2));lookup[key]=i
         return i
     for axis in range(3):
@@ -167,6 +167,7 @@ def barrel(w=1.02,d=.94,h=.96):
     mesh('Continuous curved barrel back and arms',vs,fs,'tint_fabric',uv)
     cyl('Recessed swivel base',(0,0,.08),.37,.37,.13,'frame_walnut')
     cushion('Sculpted seat',(0,-.04,.30),(.80,.77,.29),'tint_fabric',.14,n=21)
+    for x in [-.32,.32]:cushion('Upholstered arm tip',(x,-.17,.43),(.26,.43,.44),'tint_fabric',.125,n=15)
     cushion('Loose back pillow',(0,.22,.64),(.61,.23,.34),'tint_fabric',.115,tilt=-.15,wrinkle=.010,n=19)
 def table():
     cyl('Rounded walnut tabletop',(0,0,.356),.675,.675,.128,'tint_wood',72)
