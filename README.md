@@ -138,3 +138,4 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Shader name conflict uncovered in the deployed browser was corrected and shader failures now automatically restore direct rendering rather than leaving a blank viewport.
 - Close inspection identified an overly pointed pillow silhouette; the cloth was re-shaped to have a fuller profile and lower compressed base.
 - Tested in the live browser: selecting and focusing furniture, drag placement without camera panning, adding a pillow to the sectional and undoing changes.
+- Ray tracing is gated on GPU capabilities before the second renderer is created. A verified editor photo is saved before any advanced render; context loss and blank-capture checks protect the working design.

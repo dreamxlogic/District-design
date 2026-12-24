@@ -6,6 +6,11 @@ export const QUALITY_PROFILES=Object.freeze({
  ultra:{label:'Ultra',pixelRatio:1.8,shadow:3072,occlusion:true,description:'Finer soft shadows, denser contact shading and material details.'},
 });
 export function validQuality(value){return Object.hasOwn(QUALITY_PROFILES,value)?value:'high'}
+// Require GPU capabilities and a recoverable separate context before heavy
+// rendering; software and mobile drivers may otherwise stall or exhaust WebGL.
+export function canRayTrace(renderer){
+ return ['EXT_color_buffer_float','EXT_float_blend','KHR_parallel_shader_compile','WEBGL_lose_context'].every(extension=>renderer.extensions.has(extension))&&!renderer.getContext().isContextLost();
+}
 export function photoSize(w,h,longEdge=2048){
  const ratio=longEdge/Math.max(1,w,h);
  return {width:Math.max(1,Math.round(w*ratio)),height:Math.max(1,Math.round(h*ratio))};

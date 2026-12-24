@@ -2,7 +2,7 @@ import './styles.css';
 import { CATALOG, BY_ID, FINISHES, DEFAULT_ITEMS, paletteFor, finishTexture } from './assets.js';
 import { StudioScene,createThumbnailRenderer } from './scene.js';
 import { onHeroReady,onTextureReady,heroLoaded } from './heroModels.js';
-import { QUALITY_PROFILES,validQuality } from './quality.js';
+import { QUALITY_PROFILES,validQuality,canRayTrace } from './quality.js';
 import { GRID, ROTATION_STEP, fitRoom, obstruction, movePlacement } from './placement.js';
 import { ROOM,WALLS,isWallMount,isOpening,isSurfaceAsset,canSupport,defaultWallHeight,mountWall,nearestWall,wallLocal,searchWallPlacement,mountSurface,followSurface,detachSurface,reconcileSurfaces } from './mounts.js';
 const icons={
@@ -221,14 +221,17 @@ function renderFinishInspector(body){if(!currentFinish){body.innerHTML='<div cla
 function renderCamera(){let buttons=[['walk','walk','Walkthrough'],['iso','cube','Isometric'],['overhead','overhead','Overhead'],['cut','cut','Cutaway']];el('cameraBar').innerHTML=buttons.map(([key,ico,label])=>'<button class="cam '+(scene.cameraMode===key?'active':'')+'" data-cam="'+key+'" title="'+label+'">'+icon(ico)+'<span>'+label+'</span></button>').join('')+'<button class="icon-btn" id="zoomOut" title="Zoom out">'+icon('minus')+'</button><button class="icon-btn" id="zoomIn" title="Zoom in">'+icon('plus')+'</button><button class="icon-btn" id="resetView" title="Reset camera" aria-label="Reset camera">'+icon('rotate')+'</button>';el('cameraBar').querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>scene.setCamera(b.dataset.cam));el('zoomIn').onclick=()=>scene.zoom(1.22);el('zoomOut').onclick=()=>scene.zoom(1/1.22);el('resetView').onclick=()=>scene.resetView()}
 function collapse(){el('layout').classList.toggle('left-hidden',leftCollapsed);el('layout').classList.toggle('right-hidden',rightCollapsed);el('leftPanel').classList.toggle('collapsed',leftCollapsed);el('rightPanel').classList.toggle('collapsed',rightCollapsed);scene.resize()}
 function showGraphics(){
+ const raySupported=canRayTrace(scene.renderer);
  const body=Object.entries(QUALITY_PROFILES).map(([key,p])=>'<button class="quality-option '+(scene.quality===key?'active':'')+'" data-quality="'+key+'"><span><strong>'+p.label+'</strong><small>'+p.description+'</small></span>'+icon(scene.quality===key?'check':'circle')+'</button>').join('');
- el('modal').innerHTML='<div class="modal-backdrop"><div class="modal graphics-modal"><div class="control-row" style="justify-content:space-between"><h2>Graphics & photo</h2><button class="icon-btn" id="closeGraphics" aria-label="Close">'+icon('close')+'</button></div><div class="quality-options">'+body+'</div>'+(scene.aoAvailable?'':'<p class="muted">Contact shading is not supported on this device. Ultra retains its higher resolution and shadow quality.</p>')+'<div class="section"><h3>Photo mode</h3><p class="muted">Capture your current view at up to 2048 px, without the selection box or placement grid.</p><button class="primary" id="capturePhoto">'+icon('photo')+' Capture room</button><div class="section"><h3>Photoreal render (experimental)</h3><p class="muted">Calculates light bouncing between surfaces. Recommended for desktop; may take two minutes for a preview or five minutes for a detailed render on supported GPUs.</p><label class="field-label" for="renderDetail">Render quality</label><select class="detail-select" id="renderDetail"><option value="quick">Preview · up to 24 samples</option><option value="detail">Detailed · up to 96 samples</option></select><button class="muted-btn" id="pathPhoto">Render with ray tracing</button></div></div></div></div>';
+ el('modal').innerHTML='<div class="modal-backdrop"><div class="modal graphics-modal"><div class="control-row" style="justify-content:space-between"><h2>Graphics & photo</h2><button class="icon-btn" id="closeGraphics" aria-label="Close">'+icon('close')+'</button></div><div class="quality-options">'+body+'</div>'+(scene.aoAvailable?'':'<p class="muted">Contact shading is not supported on this device. Ultra retains its higher resolution and shadow quality.</p>')+'<div class="section"><h3>Photo mode</h3><p class="muted">Capture your current view at up to 2048 px, without the selection box or placement grid.</p><button class="primary" id="capturePhoto">'+icon('photo')+' Capture room</button><div class="section"><h3>Photoreal render (experimental)</h3><p class="muted">'+(raySupported?'Calculates light bouncing between surfaces. Recommended for desktop; may take two minutes for a preview or five minutes for a detailed render.':'Your browser does not report the required GPU capabilities for ray tracing. Use Capture room for a high-resolution image.')+'</p><label class="field-label" for="renderDetail">Render quality</label><select class="detail-select" id="renderDetail" '+(raySupported?'':'disabled')+'><option value="quick">Preview · up to 24 samples</option><option value="detail">Detailed · up to 96 samples</option></select><button class="muted-btn" id="pathPhoto" '+(raySupported?'':'disabled')+'>Render with ray tracing</button></div></div></div></div>';
  el('closeGraphics').onclick=()=>el('modal').innerHTML='';
  el('modal').querySelectorAll('[data-quality]').forEach(btn=>btn.onclick=()=>{
   const q=validQuality(btn.dataset.quality);scene.setQuality(q);try{localStorage.setItem('district-graphics',q)}catch{}showGraphics();
  });
  el('pathPhoto').onclick=async()=>{
+  if(!raySupported)return;
   const detailed=el('renderDetail')?.value==='detail';
+  let fallbackPhoto=null;
   const controller=new AbortController();
   el('modal').innerHTML='<div class="modal-backdrop"><div class="modal photo-modal"><div class="control-row" style="justify-content:space-between"><h2>Rendering your design</h2><button class="icon-btn" id="cancelRender" aria-label="Cancel rendering">'+icon('close')+'</button></div><div id="renderCanvas" class="render-canvas"></div><p class="muted" id="renderStatus" role="status">Loading advanced renderer…</p><progress id="renderProgress" max="1" value="0" style="width:100%"></progress><button class="muted-btn" id="cancelRenderBtn">Cancel</button></div></div>';
   const cancel=()=>{controller.abort();showGraphics()};
@@ -236,13 +239,14 @@ function showGraphics(){
   try{
    const {renderPathPhoto}=await import('./pathPhoto.js');
    if(controller.signal.aborted)return;
+   fallbackPhoto=scene.capturePhoto();
    const photo=await renderPathPhoto(scene,el('renderCanvas'),(message,progress)=>{if(!controller.signal.aborted){el('renderStatus').textContent=message;el('renderProgress').value=progress}},controller.signal,detailed);
    if(controller.signal.aborted)return;
    el('modal').innerHTML='<div class="modal-backdrop"><div class="modal photo-modal"><div class="control-row" style="justify-content:space-between"><h2>Ray-traced room photo</h2><button class="icon-btn" id="closePhoto" aria-label="Close">'+icon('close')+'</button></div><img class="captured-room" alt="Ray-traced room design" src="'+photo.url+'"><p class="muted">'+photo.samples+' light samples · '+photo.width+' × '+photo.height+' pixels</p><div class="modal-actions"><button class="muted-btn" id="backPhoto">Back</button><a class="primary photo-download" download="district-design-ray-traced.png" href="'+photo.url+'">'+icon('save')+' Save photo</a></div></div></div>';el('closePhoto').onclick=()=>el('modal').innerHTML='';el('backPhoto').onclick=showGraphics;
   }catch(error){if(!controller.signal.aborted){
     console.warn('Ray tracing unavailable',error);
     try{
-     const photo=scene.capturePhoto();
+     const photo=fallbackPhoto||scene.capturePhoto();
      el('modal').innerHTML='<div class="modal-backdrop"><div class="modal photo-modal"><div class="control-row" style="justify-content:space-between"><h2>High-quality room photo</h2><button class="icon-btn" id="closePhoto" aria-label="Close">'+icon('close')+'</button></div><img class="captured-room" alt="Rendered room design" src="'+photo.url+'"><p class="muted">Ray tracing was unavailable on this GPU; this image uses the high-quality interactive renderer.</p><div class="modal-actions"><button class="muted-btn" id="backPhoto">Back</button><a class="primary photo-download" download="district-design-room.png" href="'+photo.url+'">'+icon('save')+' Save photo</a></div></div></div>';
      el('closePhoto').onclick=()=>el('modal').innerHTML='';el('backPhoto').onclick=showGraphics;
     }catch{showGraphics();notify(error.message||'Ray tracing unavailable; use Capture room instead')}

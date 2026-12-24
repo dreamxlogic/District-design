@@ -49,6 +49,8 @@ export class StudioScene {
  this.selectedHelper=null;this.setCamera('walk',true);
  this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);this.resize();
  const canvas=this.renderer.domElement;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.contextLost=true});
+ canvas.addEventListener('webglcontextrestored',()=>{this.contextLost=false;this.ao?.dispose();this.ao=null;this.aoAvailable=true;this.setQuality(this.quality);this.shadowDirty=true;this.dirty=true});
  const studio=container.closest('#studio');
  const preventSelection=e=>{if(!e.target.closest('input,textarea'))e.preventDefault()};
  studio?.addEventListener('selectstart',preventSelection);
@@ -156,6 +158,7 @@ export class StudioScene {
   this.shadowDirty=true;this.dirty=true;this.resize();return this.aoAvailable;
  }
  renderFrame(){
+  if(this.contextLost)return;
   this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;
   if(this.ao){
    try{this.shaderFailure=null;this.ao.render(this.scene,this.camera,this.quality==='ultra');if(this.shaderFailure)throw Error(this.shaderFailure);return}catch(error){
@@ -175,6 +178,10 @@ export class StudioScene {
    const fine=Math.min(4096,this.renderer.capabilities.maxTextureSize);
    if(this.sun.shadow.mapSize.x!==fine){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(fine,fine)}
    this.shadowDirty=true;this.renderFrame();
+   const gl=this.renderer.getContext(),pixel=new Uint8Array(4);let low=255,high=0;
+   if(gl.isContextLost())throw Error('Graphics context unavailable.');
+   for(let j=1;j<6;j++)for(let i=1;i<6;i++){gl.readPixels(Math.floor(width*i/6),Math.floor(height*j/6),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);low=Math.min(low,...pixel.slice(0,3));high=Math.max(high,...pixel.slice(0,3))}
+   if(high-low<6)throw Error('The graphics device did not return a usable image. Try High or Performance.');
    return {url:this.renderer.domElement.toDataURL('image/png'),width,height};
   }finally{
    this.setQuality(oldQuality);this.renderer.setPixelRatio(oldRatio);this.renderer.setSize(oldSize.x,oldSize.y,false);

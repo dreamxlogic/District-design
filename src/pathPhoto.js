@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { photoSize } from './quality.js';
+import { photoSize,canRayTrace } from './quality.js';
 
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 // A separate renderer preserves the editor state. Path-traced stills are optional,
 // because GPU resources and driver compatibility differ substantially across devices.
 export async function renderPathPhoto(studio,canvasHost,onProgress,signal,detail=false){
+ if(!canRayTrace(studio.renderer))throw Error('This browser does not support the required ray tracing GPU capabilities.');
  if(!studio.rawHDR)throw Error('Photographic light is still loading. Try again in a moment.');
  const source=studio.scene,scene=new THREE.Scene();
  source.updateMatrixWorld(true);
@@ -56,7 +57,7 @@ export async function renderPathPhoto(studio,canvasHost,onProgress,signal,detail
  let tracer=null,shaderError=null,finalTarget=null,blit=null,output=null;
  try {
   if(!renderer.extensions.has('EXT_color_buffer_float'))throw Error('Floating-point GPU textures are not available.');
-  renderer.debug.onShaderError=(gl,program,vs,fs)=>{shaderError=new Error(gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fs)||'Ray tracing shader failed to compile')};
+  renderer.debug.onShaderError=(gl,program,vs,fs)=>{shaderError=new Error(gl.getShaderInfoLog(fs)||gl.getProgramInfoLog(program)||'Ray tracing shader failed to compile')};
   renderer.setPixelRatio(1);renderer.setSize(dimensions.width,dimensions.height);renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   canvasHost.replaceChildren(renderer.domElement);
@@ -67,24 +68,24 @@ export async function renderPathPhoto(studio,canvasHost,onProgress,signal,detail
   // Explicit opaque output avoids transparent/blank images on drivers where
   // the library's legacy alpha-composition quad is incompatible.
   output=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
-   uniforms:{map:{value:null},texel:{value:new THREE.Vector2(1/dimensions.width,1/dimensions.height)},filter:{value:0}},
+   uniforms:{ddColorMap:{value:null},ddTexel:{value:new THREE.Vector2(1/dimensions.width,1/dimensions.height)},ddFilter:{value:0}},
    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-   fragmentShader:`uniform sampler2D map;uniform vec2 texel;uniform float filter;varying vec2 vUv;
-    void main(){vec3 c=texture2D(map,vUv).rgb;vec3 result=c;
-     if(filter>.0){vec3 sum=c*3.;float w=3.;
+   fragmentShader:`uniform sampler2D ddColorMap;uniform vec2 ddTexel;uniform float ddFilter;varying vec2 vUv;
+    void main(){vec3 c=texture2D(ddColorMap,vUv).rgb;vec3 result=c;
+     if(ddFilter>.0){vec3 sum=c*3.;float w=3.;
       for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){
        if(x==0&&y==0)continue;
-       vec2 delta=vec2(float(x),float(y));vec3 q=texture2D(map,vUv+delta*texel).rgb;
+       vec2 delta=vec2(float(x),float(y));vec3 q=texture2D(ddColorMap,vUv+delta*ddTexel).rgb;
        float edge=length(q-c)/max(.075,length(c)*.32);
        float a=exp(-dot(delta,delta)*.34-edge*edge*.8);sum+=q*a;w+=a;
-      }result=mix(c,sum/w,filter);
+      }result=mix(c,sum/w,ddFilter);
      }
      gl_FragColor=vec4(max(vec3(0.),result),1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
     }`});
   blit=new FullScreenQuad(output);
-  const present=target=>{finalTarget=target;output.uniforms.map.value=target.texture;renderer.setRenderTarget(null);blit.render(renderer)};
+  const present=target=>{finalTarget=target;output.uniforms.ddColorMap.value=target.texture;renderer.setRenderTarget(null);blit.render(renderer)};
   tracer.renderToCanvasCallback=(target,r,quad)=>present(target);
   function hasImage(){
    const gl=renderer.getContext(),pixel=new Uint8Array(4);let lo=255,hi=0,opaque=0;
@@ -110,7 +111,7 @@ export async function renderPathPhoto(studio,canvasHost,onProgress,signal,detail
   if(tracer.samples<1)throw Error('No completed light samples.');
   if(finalTarget){
    onProgress('Reducing residual light-sampling noise…',1);
-   output.uniforms.filter.value=detail?.72:.88;present(tracer.target);
+   output.uniforms.ddFilter.value=detail?.72:.88;present(tracer.target);
   }
   if(!hasImage())throw Error('Ray-tracing GPU did not return a usable image; using the high-quality editor renderer instead.');
   return {url:renderer.domElement.toDataURL('image/png'),...dimensions,samples:Math.floor(tracer.samples)};
