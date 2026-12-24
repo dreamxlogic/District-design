@@ -27,3 +27,18 @@ test('flowers use three mesh batches and stay inside their display envelope',()=
  const b=new T.Box3().setFromObject(g);
  assert.ok(b.min.y>0&&b.max.y<.59&&b.max.x<.24&&b.min.x>-.24);
 });
+import {floorPatch,updateBounce} from '../src/daylight.js';
+test('direct floor bounce follows glazing, rejects dark orientations and clips at room limits',()=>{
+ const glass={asset:'panoramic',rotation:0,x:2.48,y:.1,z:-3.5};
+ const sun=new T.Vector3(9.5,5.8,-9.5);
+ const patch=floorPatch(glass,sun);
+ assert.ok(patch.area>10&&patch.area<20);
+ assert.ok(patch.center.z> -3.5&&patch.center.z<3.5);
+ assert.equal(floorPatch({...glass,rotation:Math.PI},sun),null);
+ assert.equal(floorPatch({...glass,x:-7},sun),null);
+ const bounce=new T.RectAreaLight(),finish=new T.Color('#aa7953');
+ updateBounce(bounce,[glass],sun,1,finish);
+ assert.ok(bounce.position.distanceTo(patch.center)<1e-6&&bounce.intensity>0);
+ updateBounce(bounce,[glass],sun,0,finish);assert.equal(bounce.intensity,0);
+ updateBounce(bounce,[],sun,1,finish);assert.equal(bounce.intensity,0);
+});

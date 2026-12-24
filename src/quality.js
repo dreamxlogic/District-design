@@ -38,17 +38,24 @@ const aoFragment=depthCommon+`
  uniform mat4 projection;
  uniform float orthographic;
  uniform float sampleCount;
- float contribution(vec3 p,vec3 N,vec2 uv,float radius){
+ uniform sampler2D radiance;
+ float contribution(vec3 p,vec3 N,vec2 uv,float radius,inout vec3 received){
    if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return 0.;
    if(texture2D(depthTexture,uv).r>.99995)return 0.;
    vec3 delta=positionAt(uv)-p;
    float distance=length(delta);
    float horizon=max(0.,dot(N,delta)/max(distance,.0001)-.08);
-   return horizon*(1.-smoothstep(radius*.09,radius,distance));
+   float factor=horizon*(1.-smoothstep(radius*.09,radius,distance));
+   // Estimate single-bounce colour from nearby visible surfaces in linear HDR.
+   if(factor>.01){
+     vec3 source=min(texture2D(radiance,uv).rgb,vec3(2.8));
+     received+=factor*source;
+   }
+   return factor;
  }
  void main(){
    float d=texture2D(depthTexture,vUv).r;
-   if(d>.99995){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+   if(d>.99995){gl_FragColor=vec4(0.);return;}
    vec2 px=1./resolution;
    vec3 p=positionAt(vUv),l=positionAt(vUv-vec2(px.x,0.)),r=positionAt(vUv+vec2(px.x,0.));
    vec3 t=positionAt(vUv+vec2(0.,px.y)),b=positionAt(vUv-vec2(0.,px.y));
@@ -56,7 +63,7 @@ const aoFragment=depthCommon+`
    vec3 dy=abs(t.z-p.z)<abs(b.z-p.z)?t-p:p-b;
    vec3 N=normalize(cross(dx,dy)+vec3(0.,0.,.00000001));
    float focal=abs(projection[1][1])*.5*resolution.y/mix(max(.12,-p.z),1.,orthographic);
-   float occ=0.,weight=0.;
+   float occ=0.,weight=0.;vec3 received=vec3(0.);
    float phase=mod(gl_FragCoord.x+gl_FragCoord.y*2.,4.)*.392699;
    for(int i=0;i<24;i++){
      if(float(i)>=sampleCount)break;
@@ -66,9 +73,9 @@ const aoFragment=depthCommon+`
      float q=(floor(k*.5)+.5)/(sampleCount*.5);
      vec2 offset=vec2(cos(a),sin(a))*clamp(radius*focal,2.,80.)*sqrt(q)/resolution;
      float w=mod(k,2.)<.5?1.25:1.;
-     occ+=contribution(p,N,vUv+offset,radius)*w;weight+=w;
+     occ+=contribution(p,N,vUv+offset,radius,received)*w;weight+=w;
    }
-   gl_FragColor=vec4(vec3(min(.72,occ/max(weight,1.)*2.8)),1.);
+   gl_FragColor=vec4(min(.72,occ/max(weight,1.)*3.55),min(vec3(1.),received*(2.0/sampleCount)));
  }
 `;
 // Bilateral reconstruction of half-resolution AO. Depth gating preserves the
@@ -110,16 +117,19 @@ const compositeFragment=depthCommon+`
        if(abs(world.y-.001)<.0015 && orthographic<.5 && sampleCount>20.)color=floorReflection(pos,color);
        color*=groundShade(world);
      }
-     float sum=0.,weight=0.;
+     float sum=0.,weight=0.;vec3 indirect=vec3(0.);
      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
        vec2 uv=clamp(vUv+vec2(float(x),float(y))/aoResolution,vec2(.001),vec2(.999));
        float dz=abs(positionAt(uv).z-z);
        float w=exp(-dz/max(.015,abs(z)*.008))*(x==0&&y==0?3.:1.);
-       sum+=texture2D(aoTexture,uv).r*w;weight+=w;
+       vec4 tap=texture2D(aoTexture,uv);
+       sum+=tap.r*w;indirect+=tap.gba*w;weight+=w;
      }
-     color*=1.-clamp(sum/max(.0001,weight)*1.22,0.,.62);
+     color*=1.-clamp(sum/max(.0001,weight)*1.30,0.,.68);
+     color+=sqrt(max(color,vec3(.0)))*indirect*(.36/max(weight,.0001));
    }
-   color*=vec3(1.055,1.,.953);
+   color*=vec3(1.068,1.,.938);
+   color*=mix(.91,1.04,smoothstep(.025,.85,ddEdgeLuma(color)));
    color*=1.-.19*dot(vUv-.5,vUv-.5);
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
@@ -136,7 +146,7 @@ export class ContactOcclusion {
   this.target.texture.minFilter=this.target.texture.magFilter=THREE.LinearFilter;
   this.aoTarget=new THREE.WebGLRenderTarget(1,1,{type:THREE.UnsignedByteType,depthBuffer:false,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
   this.scene=new THREE.Scene();this.camera=new THREE.Camera();
-  this.uniforms={depthTexture:{value:this.target.depthTexture},inverseProjection:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},resolution:{value:new THREE.Vector2(1,1)},orthographic:{value:0},sampleCount:{value:16}};
+  this.uniforms={radiance:{value:this.target.texture},depthTexture:{value:this.target.depthTexture},inverseProjection:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},resolution:{value:new THREE.Vector2(1,1)},orthographic:{value:0},sampleCount:{value:16}};
   this.aoMaterial=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:aoFragment,depthTest:false,depthWrite:false,toneMapped:false,uniforms:this.uniforms});
   this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:compositeFragment,depthTest:false,depthWrite:false,toneMapped:true,uniforms:{...this.uniforms,
    viewToRoom:{value:new THREE.Matrix4()},underside:{value:this.ground.target.depthTexture},colorTexture:{value:this.target.texture},aoTexture:{value:this.aoTarget.texture},aoResolution:{value:new THREE.Vector2(1,1)}

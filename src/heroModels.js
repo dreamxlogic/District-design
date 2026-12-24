@@ -43,7 +43,7 @@ function roleMaterial(role,color,original,a){
     if(role.startsWith('scan_fixed_'))return original;
     const cacheKey=original.uuid+'|'+color; if(scanMaterials.has(cacheKey))return scanMaterials.get(cacheKey);
     const result=original.clone();
-    if(role==='scan_tint_leather'){result.color.set(color);result.roughness=.86;result.normalScale.set(.75,.75)}
+    if(role==='scan_tint_leather'){result.color.set(color);result.roughness=.74;result.normalScale.set(1.05,1.05)}
     else if(role.startsWith('scan_relative_')){
       // A default swatch preserves the photographed material. Alternate swatches tint its original texture.
       const sourceColor=new THREE.Color(a.color),target=new THREE.Color(color);
@@ -53,14 +53,14 @@ function roleMaterial(role,color,original,a){
   }
   const detailed=!!SOFT_MODEL_PARTS[a.id];
   switch(role){
-    case 'tint_fabric':return surfaceMaterial(color,'linen',detailed?1:4,detailed?1:4,.70);
+    case 'tint_fabric':return surfaceMaterial(color,'linen',detailed?.62:4,detailed?.62:4,.70);
     case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
     case 'tint_wood':return surfaceMaterial(color,'wood',a.id==='archer'?1.8:1,a.id==='archer'?1.8:1,.27,Math.PI/2);
     case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.36,Math.PI/2);
     case 'tint_rug':return surfaceMaterial(color,'wool',a.w*.58,a.d*.58,.84);
     case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',detailed?1:1.2,detailed?1:1.2,1.05);
-    case 'sage_fabric':return surfaceMaterial('#81845f','linen',detailed?1:2.5,detailed?1:2.5,.70);
-    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',detailed?1:2.5,detailed?1:2.5,.70);
+    case 'sage_fabric':return surfaceMaterial('#73794a','linen',detailed?1:2.5,detailed?1:2.5,.70);
+    case 'oat_fabric':return surfaceMaterial('#d4bea2','linen',detailed?1:2.5,detailed?1:2.5,.70);
     case 'fabric_welt':return surfaceMaterial(new THREE.Color(color).multiplyScalar(.78).getStyle(),'linen',1,1,.45);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);

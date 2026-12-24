@@ -1,3 +1,4 @@
+import {updateBounce} from './daylight.js';
 import { CameraRig } from './cameraRig.js';
 import * as THREE from 'three';
 import { meshContactY } from './meshContact.js';
@@ -29,7 +30,7 @@ export class StudioScene {
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
  this.ambient=new THREE.HemisphereLight('#fff4e1','#b7c0b7',2.2);this.scene.add(this.ambient);
- this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(8.2,5.45,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
+ this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(9.5,5.8,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  // A small sampled sun disc for Ultra: independent shadow maps blend the
  // edges of cast shadows instead of adding an artificial gray blur.
  this.sunTaps=[];
@@ -39,6 +40,7 @@ export class StudioScene {
  }
  this.fill=new THREE.DirectionalLight('#f3e8d7',1.05);this.fill.position.set(-4,6,7); this.scene.add(this.fill);
  RectAreaLightUniformsLib.init();this.windowLights=new Map();
+ this.bounce=new THREE.RectAreaLight('#ffe2bb',0,2,2);this.scene.add(this.bounce);
  this.warmLight=new THREE.PointLight('#ffd39a',9,7,2);this.warmLight.position.set(-3.0,1.9,-1.5);this.scene.add(this.warmLight);this.fixtureLights=new Map();this.lampsOn=true;
  this.outside=makeCityExterior(this.scene);this.daylight=90;this.photoSky=null;this.photographicLight=false;
  const photographs=loadPhotographicEnvironment();
@@ -225,7 +227,7 @@ export class StudioScene {
    this.scene.background=new THREE.Color('#737a8d').lerp(new THREE.Color('#cbdceb'),f);this.scene.backgroundIntensity=1;this.scene.backgroundRotation.set(0,0,0);
   }
  }
- updateSunWeights(){const f=this.daylight/100,total=.06+f*4.65,n=this.quality==='ultra'?4:1;
+ updateSunWeights(){const f=this.daylight/100,total=.06+f*5.1,n=this.quality==='ultra'?4:1;
   this.sun.intensity=total/n;for(const l of this.sunTaps)l.intensity=n>1?total/n:0;
  }
  placeEmitter(id){
@@ -242,15 +244,24 @@ export class StudioScene {
      o.material.emissive.set('#ffda97');o.material.emissiveIntensity=this.lampsOn?1.85:0;
    }});
  }
+ relight(items){
+  const glass=items.filter(i=>this.windowLights.has(i.id));
+  for(const i of glass){
+   const l=this.windowLights.get(i.id),a=BY_ID[i.asset];
+   const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
+   l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
+  }
+  updateBounce(this.bounce,glass,this.sun.position,this.daylight/100,this.floorSurface.material.color);
+ }
  setTime(value,lamps=true){
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
-  this.updateSunWeights();this.ambient.intensity=.11+f*.15;this.fill.intensity=.08+f*.12;
-  this.scene.environmentIntensity=this.photographicLight?.12+f*.32:.16+f*.34;
+  this.updateSunWeights();this.ambient.intensity=.08+f*.125;this.fill.intensity=.045+f*.09;
+  this.scene.environmentIntensity=this.photographicLight?.082+f*.22:.12+f*.27;
   this.lampsOn=lamps;this.downlight.emissiveIntensity=lamps?1.65:0;
   for(const obj of this.objects.values())this.lightShade(obj);this.warmLight.intensity=0;
   for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;
-  for(const light of this.windowLights.values())light.intensity=.05+f*3.9;
-  this.applyBackdrop();this.renderer.toneMappingExposure=1.04;this.dirty=true
+  for(const light of this.windowLights.values())light.intensity=.05+f*4.4;
+  this.relight(this.itemData);this.applyBackdrop();this.renderer.toneMappingExposure=1.025;this.dirty=true
  }
  setItems(items){this.shadowDirty=true;
  this.dirty=true;this.itemData=items;
@@ -267,11 +278,10 @@ export class StudioScene {
  const windows=items.filter(i=>i.wall&&(BY_ID[i.asset].type==='window'||i.asset==='frenchdoor'));
  for(const [id,l] of this.windowLights)if(!windows.some(i=>i.id===id)){this.scene.remove(l);this.windowLights.delete(id)}
  for(const i of windows){const a=BY_ID[i.asset];let l=this.windowLights.get(i.id);
-  if(!l){l=new THREE.RectAreaLight('#e4efff',.05+this.daylight/100*3.9);this.windowLights.set(i.id,l);this.scene.add(l)}
+  if(!l){l=new THREE.RectAreaLight('#e4efff',.05+this.daylight/100*4.4);this.windowLights.set(i.id,l);this.scene.add(l)}
   l.width=Math.max(.1,a.w-.12);l.height=Math.max(.1,a.h-.12);
-  const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
-  l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
  }
+ this.relight(items);
  for(const i of items.filter(q=>q.supportId)){const obj=this.objects.get(i.id);if(obj){obj.position.y=meshContactY(i,items,this.objects);this.placeEmitter(i.id);this.updateContact(i,items)}}
  this.rebuildWalls(items);this.applyWallVisibility();
  if(this.selectedId)this.select(this.selectedId);
@@ -368,7 +378,7 @@ export class StudioScene {
  const changed=a.type==='rug'?previewItems:previewItems.filter(q=>q.id===next.id||q.supportId===next.id);
  for(const q of changed){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);this.placeEmitter(q.id);}
  for(const q of changed.filter(i=>i.supportId)){const obj=this.objects.get(q.id);if(obj){obj.position.y=meshContactY(q,previewItems,this.objects);this.placeEmitter(q.id);this.updateContact(q,previewItems)}}
- if(isOpening(a))this.rebuildWalls(this.itemData.map(i=>i.id===next.id?next:i));
+ if(isOpening(a)){this.rebuildWalls(previewItems);this.relight(previewItems)}
  if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
  }
  cancelDrag(release=true){const d=this.drag;if(!d)return;this.drag=null;this.grid.visible=false;this.setItems(this.itemData);this.controls.enabled=true;if(release){this.pointerMap.delete(d.pointerId);try{this.renderer.domElement.releasePointerCapture(d.pointerId)}catch{}}}
