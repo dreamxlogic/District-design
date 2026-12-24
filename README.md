@@ -110,3 +110,9 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Exclusive pointer ownership replaces competing orbit and furniture drag listeners. One-finger/object drags, empty-space orbit, pinch zoom and pan are routed explicitly; canceling or losing a pointer restores the scene without camera inertia.
 - Optical magnification up to 4.6× in walkthrough and 6× in plan/cutaway, focused inspection of the selected object, and reset view. Solid furniture, lamp bases, plant pots and decor remain collision protected, including attached accessories. The former overlap toggle now applies only to optional rug layering; furniture is allowed atop rugs.
 - Exposure, glazing and scan-loading refinements. All 23 tests pass, including camera gesture lock, collision, and asset decoding.
+
+## 0.5 alpha 2 — detail and material contact
+- Original Blender upholstery, individually tailored pillows, stitched welt, seat compression and folded throw; geometric vertex ambient occlusion.
+- Pillow attachment uses seat height and local coordinates, separate from tabletop accessories. Rugs provide a physical render height for furniture and attached decor.
+- Floor placeholders and detailed models share physical envelopes. Existing saved projects are preserved.
+- Rebuild original upholstery using `blender -b -t 8 -P tools/build_soft_furnishings.py`.

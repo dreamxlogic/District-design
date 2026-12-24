@@ -140,3 +140,20 @@ test('lamps, pots, accessories and solids collide while furniture can rest on a 
  assert.equal(P.obstruction(rug,[{...rug,id:'other'}],false),'occupied');
  assert.equal(P.obstruction(rug,[{...rug,id:'other'}],true),null);
 });
+test('tailored pillows only mount on valid seats, inherit seat contact and avoid one another',()=>{
+ const sofa=item('sonoma',1,0,.3),pillow=item('scatter',1,0,0);
+ const mounted=M.mountSurface(pillow,sofa,1,0,true);
+ assert.ok(mounted&&mounted.supportId===sofa.id&&mounted.y<BY_ID.sonoma.h);
+ assert.equal(M.mountSurface(pillow,item('archer',1,0),1,0),null);
+ assert.equal(M.mountSurface(item('books',0,0),sofa,1,0),null);
+ assert.equal(P.obstruction(mounted,[sofa]),null);
+ assert.equal(P.obstruction({...mounted,id:'second'},[sofa,mounted]),'occupied');
+ const moved=M.followSurface(mounted,{...sofa,x:2,rotation:.8});
+ assert.ok(Math.abs(moved.y-mounted.y)<1e-7&&moved.x>1.4);
+});
+test('furniture and attached props inherit rug thickness instead of intersecting the pile',()=>{
+ const rug=item('woolgrand',0,0),table=item('archer',0,0),prop=M.mountSurface(item('books',0,0),table,0,0);
+ assert.equal(M.renderY(table,[rug,table]),BY_ID.woolgrand.h);
+ assert.ok(Math.abs(M.renderY(prop,[rug,table,prop])-BY_ID.archer.h-BY_ID.woolgrand.h)<1e-6);
+ assert.equal(M.renderY({...table,x:4},[rug,table]),0);
+});

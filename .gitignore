@@ -3,3 +3,5 @@ dist/
 .DS_Store
 
 prototype-*.png
+
+__pycache__/

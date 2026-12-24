@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { SOFT_MODEL_PARTS } from './softModelParts.js';
 import { makeAsset } from './assets.js';
 import { surfaceMaterial,onTextureReady } from './scannedMaterials.js';
 export { surfaceMaterial,onTextureReady };
 
 // Original Blender-authored meshes. The procedural catalog remains available
 // as a fast placeholder and as fallback for a failed asset download.
-export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive','caspian','ceramic','havenplant']);
+export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive','caspian','ceramic','havenplant','scatter']);
 const models = new Map(), pending = new Map(), listeners = new Set();
 const scanMaterials=new Map();
 const base = import.meta.env?.BASE_URL || './';
@@ -14,12 +15,12 @@ const gltf = new GLTFLoader();
 
 export function onHeroReady(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
 export function heroFile(id){return id==='woolgrand'?'wool':id==='linden'?'linden_scan':id}
-export function heroParts(id){return id==='havenplant'?['havenplant.glb.gz.part0','havenplant.glb.gz.part1']:[heroFile(id)+'.glb.gz']}
+export function heroParts(id){return SOFT_MODEL_PARTS[id] || (id==='havenplant'?['havenplant.glb.gz.part0','havenplant.glb.gz.part1']:[heroFile(id)+'.glb.gz'])}
 export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=04');
+      const response=await fetch(base+'models/'+file+'?v=05');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));
@@ -48,15 +49,17 @@ function roleMaterial(role,color,original,a){
     }
     scanMaterials.set(cacheKey,result);return result;
   }
+  const detailed=!!SOFT_MODEL_PARTS[a.id];
   switch(role){
-    case 'tint_fabric':return surfaceMaterial(color,'linen',4,4,.58);
+    case 'tint_fabric':return surfaceMaterial(color,'linen',detailed?1:4,detailed?1:4,.70);
     case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
     case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.42,Math.PI/2);
     case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.36,Math.PI/2);
     case 'tint_rug':return surfaceMaterial(color,'wool',1.45,1.45,1.1);
-    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',1.2,1.2,.95);
-    case 'sage_fabric':return surfaceMaterial('#81845f','linen',2.5,2.5,.52);
-    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',2.5,2.5,.52);
+    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',detailed?1:1.2,detailed?1:1.2,1.05);
+    case 'sage_fabric':return surfaceMaterial('#81845f','linen',detailed?1:2.5,detailed?1:2.5,.70);
+    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',detailed?1:2.5,detailed?1:2.5,.70);
+    case 'fabric_welt':return surfaceMaterial(new THREE.Color(color).multiplyScalar(.78).getStyle(),'linen',1,1,.45);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);
     case 'tint_leaf':return new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.77});
@@ -84,7 +87,13 @@ export function makeDisplayAsset(a,color=a.color){
   const copy=template.clone(true);
   copy.traverse(o=>{
     if(!o.isMesh)return;
-    const replace=m=>roleMaterial(m.name,color,m,a);
+    const replace=m=>{
+      const base=roleMaterial(m.name,color,m,a);
+      if(!o.geometry.attributes.color)return base;
+      const key='vertex|'+base.uuid;
+      if(!scanMaterials.has(key)){const mat=base.clone();mat.vertexColors=true;scanMaterials.set(key,mat)}
+      return scanMaterials.get(key);
+    };
     o.material=Array.isArray(o.material)?o.material.map(replace):replace(o.material);
     o.castShadow=true;o.receiveShadow=true;
   });

@@ -52,6 +52,7 @@ const assets=[
  ['vase','Decor','Accessories','Stoneware Vase',55,'vase','white',.28,.28,.45],
  ['bloom','Decor','Accessories','Hydrangea Arrangement',145,'vase','cream',.46,.46,.57],
  ['bowl','Decor','Accessories','Travertine Catchall',75,'bowl','cream',.34,.34,.12],
+ ['scatter','Decor','Accessories','Tailored Linen Pillow',85,'pillow','moss',.49,.22,.445],
  ['books','Decor','Accessories','Table Books',65,'books','cream',.4,.28,.14],
  ['curtain','Decor','Curtains','Linen Drapes',380,'curtain','linen',1.08,.19,2.65],
  ['sheer','Decor','Curtains','Full Height Sheer',460,'curtain','white',.64,.19,3.12],
@@ -334,6 +335,7 @@ export function makeAsset(a,colour=a.color){
  }
 
  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.09,0),new THREE.Vector2(.125,.10),new THREE.Vector2(.13,.22),new THREE.Vector2(.085,.31),new THREE.Vector2(.055,.37),new THREE.Vector2(.058,.43),new THREE.Vector2(.042,.43),new THREE.Vector2(.04,.35)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'shine'));break}
+ case 'pillow':pillow(g,w,h,d,upholstery,0,h/2,0);break;
  case 'books':for(let i=0;i<3;i++){let o=b(g,w-i*.025,.04,d-i*.025,mat(['#d8cdb9','#766b5a','#b1bca3'][i]),0,i*.043+.02,0,.005);o.rotation.y=i*.06}break;
  case 'curtain':{
  const vertices=[],indices=[],uvs=[],nx=100,ny=32;
@@ -347,19 +349,27 @@ export function makeAsset(a,colour=a.color){
  break}
 
  }
+ // Consistent real-world floor datum and physical envelope across placeholder
+ // and detailed model; architectural anchors and foliage keep their special bounds.
+ if(!['window','door','art','mirror','curtain','sconce','pendant'].includes(a.type)&&a.category!=='Plants'){
+   g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g,true),d=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+   const wrapper=new THREE.Group();wrapper.add(g);g.position.sub(new THREE.Vector3(c.x,b.min.y,c.z));
+   wrapper.scale.set(a.w/Math.max(d.x,1e-6)*.994,a.h/Math.max(d.y,1e-6),a.d/Math.max(d.z,1e-6)*.994);
+   return wrapper;
+ }
  return g;
 }
 export const DEFAULT_ITEMS=[
- {id:'s1',asset:'sonoma',x:-1.03,z:-1.92,y:0,rotation:0,color:'#e4ddce'},
+ {id:'s1',asset:'sonoma',x:-1.03,z:-1.72,y:0,rotation:0,color:'#e4ddce'},
  {id:'s2',asset:'linden',x:1.83,z:-.68,y:0,rotation:-.6,color:'#915734'},
- {id:'s3',asset:'archer',x:-.60,z:.12,y:0,rotation:0,color:'#69462d'},
+ {id:'s3',asset:'archer',x:-.60,z:.32,y:0,rotation:0,color:'#69462d'},
  {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
  {id:'s5',asset:'olive',x:2.92,z:-2.42,y:0,rotation:0,color:'#657050'},
  {id:'s6',asset:'arc',x:1.25,z:-2.30,y:0,rotation:.65,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
- {id:'s9',asset:'bloom',x:-.72,z:-.03,y:.43,rotation:0,color:'#e7dfc4'},
- {id:'s10',asset:'books',x:-.23,z:.29,y:.43,rotation:.15,color:'#d7c9b5'},
+ {id:'s9',asset:'bloom',x:-.72,z:.17,y:.43,rotation:0,color:'#e7dfc4'},
+ {id:'s10',asset:'books',x:-.23,z:.49,y:.43,rotation:.15,color:'#d7c9b5'},
  {id:'s11',asset:'mushroom',x:-1.88,z:-3.12,y:.78,rotation:0,color:'#e1d3ba'},
  {id:'s12',asset:'bowl',x:-.58,z:-3.12,y:.78,rotation:0,color:'#b29d80'}
 ];

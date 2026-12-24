@@ -10,8 +10,16 @@ export const WALLS={
 export const WALL_THICKNESS=.16;
 export const isOpening=a=>['window','door'].includes(a?.type);
 export const isWallMount=a=>isOpening(a)||['art','mirror','curtain','sconce'].includes(a?.type);
-export const isSurfaceAsset=a=>['vase','books','tablelamp','bowl'].includes(a?.type);
-export const isSupport=a=>['roundtable','sidetable','diningtable','desk','sideboard','sculpturaltable'].includes(a?.type);
+export const isSurfaceAsset=a=>['vase','books','tablelamp','bowl','pillow'].includes(a?.type);
+const isTable=a=>['roundtable','sidetable','diningtable','desk','sideboard','sculpturaltable'].includes(a?.type);
+const isSeat=a=>['sofa','sectional','curvedsofa','lounge','wovenchair','metalchair','barrel','tubchair','bed'].includes(a?.type);
+export const isSupport=a=>isTable(a)||isSeat(a);
+export const canSupport=(parent,child)=>child?.type==='pillow'?isSeat(parent):isTable(parent)&&isSurfaceAsset(child);
+export function supportHeight(parent,child){
+ if(child?.type!=='pillow')return parent.h;
+ if(parent.type==='bed')return parent.h*.56;
+ return parent.h*({sectional:.575,sofa:.55,curvedsofa:.54,lounge:.51,wovenchair:.51,metalchair:.51,barrel:.52,tubchair:.52}[parent.type]||.53);
+}
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const round=(v,step)=>Math.round(v/step)*step;
 const fit=(value,min,max,snap,step=GRID)=>{
@@ -94,10 +102,20 @@ export function surfaceLocal(parent,x,z){
  return {u:dx*c-dz*s,v:dx*s+dz*c};
 }
 export function mountSurface(item,parent,x,z,snap=false){
- const a=BY_ID[item.asset],p=BY_ID[parent?.asset];if(!isSurfaceAsset(a)||!isSupport(p))return null;
+ const a=BY_ID[item.asset],p=BY_ID[parent?.asset];if(!canSupport(p,a))return null;
  const loc=surfaceLocal(parent,x,z),r=a.type==='books'?Math.hypot(a.w,a.d)/2:Math.max(a.w,a.d)/2;
  let u=loc.u,v=loc.v;
- if(['roundtable','sidetable'].includes(p.type)){
+ if(a.type==='pillow'){
+   // Only the usable seat, not the armrest/back or unsupported side of a chaise.
+   const ex=a.w/2+.04,ez=a.d/2;
+   const seatHalf=p.w/2-ex-(p.type==='sectional'||p.type==='sofa'?.25:.06);
+   if(seatHalf<0)return null;
+   u=fit(u,-seatHalf,seatHalf,snap,GRID/2);
+   if(p.type==='bed')v=fit(v,-p.d*.16,p.d*.28,snap,GRID/2);
+   else if(p.type==='sectional')v=fit(v,-p.d*.19,-p.d*.015,snap,GRID/2);
+   else v=fit(v,p.d*.04,Math.max(p.d*.04,p.d*.28-ez*.25),snap,GRID/2);
+   item={...item,rotation:parent.rotation||0};
+ }else if(['roundtable','sidetable'].includes(p.type)){
    const radius=p.w/2-r-.015;if(radius<0)return null;
    if(snap){u=round(u,GRID/2);v=round(v,GRID/2)}
    const dist=Math.hypot(u,v);if(dist>radius&&dist>0){u*=radius/dist;v*=radius/dist}
@@ -108,15 +126,31 @@ export function mountSurface(item,parent,x,z,snap=false){
    u=fit(u,-p.w/2+ex,p.w/2-ex,snap,GRID/2);v=fit(v,-p.d/2+ez,p.d/2-ez,snap,GRID/2);
  }
  const c=Math.cos(parent.rotation||0),s=Math.sin(parent.rotation||0);
- return {...item,supportId:parent.id,supportU:u,supportV:v,supportAngle:(item.rotation||0)-(parent.rotation||0),x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+p.h};
+ return {...item,supportId:parent.id,supportU:u,supportV:v,supportAngle:(item.rotation||0)-(parent.rotation||0),x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(p,a)};
 }
 export function followSurface(item,parent){
  if(!parent)return {...item,supportId:null,supportU:null,supportV:null,supportAngle:null,y:0};
  const c=Math.cos(parent.rotation||0),s=Math.sin(parent.rotation||0),u=item.supportU||0,v=item.supportV||0;
- return {...item,x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+BY_ID[parent.asset].h,rotation:(parent.rotation||0)+(item.supportAngle??0)};
+ return {...item,x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(BY_ID[parent.asset],BY_ID[item.asset]),rotation:(parent.rotation||0)+(item.supportAngle??0)};
 }
 export function detachSurface(item){return {...item,supportId:null,supportU:null,supportV:null,supportAngle:null,y:0}}
 export function reconcileSurfaces(items){
  const byId=new Map(items.map(i=>[i.id,i]));
  return items.map(i=>i.supportId?followSurface(i,byId.get(i.supportId)):i);
+}
+
+// Rendering-only offset: preserve a floor-relative saved transform, but support
+// physical rug thickness; attachments inherit the parent's elevation.
+export function renderY(item,items,seen=new Set()){
+ if(seen.has(item.id))return item.y||0;
+ seen.add(item.id);
+ if(item.supportId){const p=items.find(q=>q.id===item.supportId);return (item.y||0)+(p?renderY(p,items,seen)-(p.y||0):0)}
+ const a=BY_ID[item.asset],y=item.y||0;
+ if(y>.005||isWallMount(a)||['rug','pendant','wall','halfwall','glassdiv','slats'].includes(a.type))return y;
+ let lift=0;
+ for(const rug of items.filter(q=>BY_ID[q.asset]?.type==='rug')){
+  const r=BY_ID[rug.asset],loc=surfaceLocal(rug,item.x,item.z);
+  if(Math.abs(loc.u)<r.w/2-.015&&Math.abs(loc.v)<r.d/2-.015)lift=Math.max(lift,r.h);
+ }
+ return y+lift;
 }
