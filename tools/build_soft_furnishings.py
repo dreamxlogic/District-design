@@ -72,18 +72,20 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
     def point(u,v,side):
         edge=max(abs(u),abs(v));puff=(max(0,1-u*u)*max(0,1-v*v))**.42
         elongated=w/h>1.6
-        x=u*w/2*(1-(.025*abs(v)**7 if elongated else .18*(1-v*v)))+.014*w*sin(v*3+seed)*max(0,1-u*u)
-        z=v*h/2*(1-(.035*abs(u)**8 if elongated else .13*(1-u*u)))+(.023 if elongated else .065)*h*sin(u*2.9+seed*.7)*max(0,1-v*v)
+        corner_round=1-.045*abs(u*v)**6
+        x=u*w/2*corner_round*(1-(.025*abs(v)**7 if elongated else .075*(1-v*v)))+.014*w*sin(v*3+seed)*max(0,1-u*u)
+        z=v*h/2*corner_round*(1-(.035*abs(u)**8 if elongated else (.055 if v>0 else -.018)*(1-u*u)))+(.023 if elongated else .038)*h*sin(u*2.9+seed*.7)*max(0,1-v*v)
         # Fold lines originate at seam and compressed bottom corners; center stays plump.
         bottom=exp(-4.8*(v+1));corners=exp(-7*(1-edge))
-        ripple=(.017*sin(u*29+v*6+seed)+.006*sin(u*48-v*4))*bottom*(1-u*u)
+        ripple=(.012*sin(u*24+v*6+seed)+.004*sin(u*43-v*4))*bottom*(1-u*u)
         ripple+=.007*corners*sin(u*29+v*25+seed)*min(1,3*(1-edge))
         crease=-.018*exp(-((u+.50+.22*v)*9)**2)*exp(-((v+.63)*3.8)**2)
         # Narrow diagonal folds at two different tension points and upper seam.
         crease+=-.009*exp(-((u-.53+.20*v)*11)**2)*exp(-((v+.52)*4.7)**2)
         ripple+=.006*exp(-((v-.83)*7)**2)*sin(u*38+seed)*max(0,1-u*u)
         y=side*max(.0005,.007+(depth/2-.007)*puff+(ripple+crease)*(.58 if elongated else 1))
-        z+=.016*(1-u*u)*bottom # compressed base with seam held at the seat
+        if v<-.72:y*=1+.09*exp(-((v+.85)*7)**2)
+        z+=.004*(1-u*u)*bottom # compressed base with seam held at the seat
         return Vector((x,y,z))
     for side in (-1,1):
         for j in range(n+1):

@@ -133,3 +133,8 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Ultra samples the angular extent of sunlight with separate shadow maps, producing a softer penumbra without losing individual contact details.
 - Edge-aware antialiasing preserves the fine material textures while improving silhouettes at viewport resolution.
 - Dragging only updates affected objects and their supported accessories unless a rug moves.
+
+### Final validation and adjustments
+- Shader name conflict uncovered in the deployed browser was corrected and shader failures now automatically restore direct rendering rather than leaving a blank viewport.
+- Close inspection identified an overly pointed pillow silhouette; the cloth was re-shaped to have a fuller profile and lower compressed base.
+- Tested in the live browser: selecting and focusing furniture, drag placement without camera panning, adding a pillow to the sectional and undoing changes.
