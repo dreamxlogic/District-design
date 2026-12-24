@@ -21,7 +21,7 @@ export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=511');
+      const response=await fetch(base+'models/'+file+'?v=512');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));

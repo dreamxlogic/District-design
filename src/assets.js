@@ -230,7 +230,7 @@ export function makeAsset(a,colour=a.color){
  if(a.type==='tubchair'){for(let i=0;i<11;i++){let t=.14+i/10*(Math.PI-.28);rod(g,[Math.cos(t)*(radius-.06),.43,-Math.sin(t)*(radius-.06)*d/w],[Math.cos(t)*(radius-.06),.82,-Math.sin(t)*(radius-.06)*d/w],.006,mat('#bcb09b','fabric'))}}
  break}
  case 'roundtable':case 'sidetable':{
- const rad=w/2;cy(g,rad*.70,rad*.72,h-.08,wood,0,(h-.08)/2,0);cy(g,rad,rad,.075,wood,0,h-.04,0);
+ const rad=w/2;cy(g,rad*.70,rad*.72,h-.075,wood,0,(h-.075)/2,0);cy(g,rad,rad,.075,wood,0,h-.04,0);
  for(let i=0;i<48;i++){const t=i*Math.PI*2/48;if(a.type==='roundtable')rod(g,[Math.cos(t)*rad*.711,.025,Math.sin(t)*rad*.711],[Math.cos(t)*rad*.711,h-.09,Math.sin(t)*rad*.711],.007,mat('#65452e','wood'))}
  break}
  case 'diningtable':case 'desk':b(g,w,.085,d,wood,0,h-.043,0,.045);legs(g,w,d,h-.08,wood);if(a.type==='desk')b(g,.38,.20,d*.78,wood,w*.26,h-.19,0,.022);break;
@@ -240,12 +240,12 @@ export function makeAsset(a,colour=a.color){
  break}
  case 'bookcase':{
  b(g,w,h,.05,wood,0,h/2,-d/2,.01);for(const x of [-w/2+.035,w/2-.035])b(g,.07,h,d,wood,x,h/2,0,.01);for(let i=0;i<5;i++)b(g,w,.07,d,wood,0,.05+i*(h-.07)/4,0,.02);
- for(let i=0;i<3;i++)for(let j=0;j<6;j++)b(g,.105,.22+(j%3)*.045,.18,mat(['#c2b298','#5b6451','#8b6b55','#ebe2d2'][j%4]),-w*.40+j*.12,.22+i*(h-.07)/4,-.03,.006);
+ for(let i=0;i<3;i++)for(let j=0;j<6;j++)b(g,.105,.22+(j%3)*.045,.18,mat(['#c2b298','#5b6451','#8b6b55','#ebe2d2'][j%4]),-w*.40+j*.12,.085+i*(h-.07)/4+(.22+(j%3)*.045)/2,-.03,.006);
  break}
  case 'bed':{
- legs(g,w,d,.12,foot);b(g,w,.30,d,upholstery,0,.25,0,.12);b(g,w,.96,.18,upholstery,0,.76,-d/2+.07,.1);b(g,w-.11,.23,d-.14,mat('#f2e8d4','fabric'),0,.48,.02,.08);
- b(g,w-.14,.10,d*.70,upholstery,0,.67,d*.13,.075);
- for(let x of [-w*.25,w*.25])pillow(g,w*.43,.20,.36,cream,x,.70,-d*.33);break}
+ legs(g,w,d,.12,foot);b(g,w,.30,d,upholstery,0,.25,0,.12);b(g,w,.96,.18,upholstery,0,.76,-d/2+.07,.1);b(g,w-.11,.23,d-.17,mat('#f2e8d4','fabric'),0,.48,.02,.08);
+ b(g,w-.14,.10,d*.70,upholstery,0,.642,d*.13,.075);
+ for(let x of [-w*.25,w*.25])pillow(g,w*.43,.20,.36,cream,x,.687,-d*.33);break}
  case 'wall':case 'halfwall': b(g,w,h,d,mat(colour),0,h/2,0,.008);b(g,w,.10,d+.05,mat('#e6dfcf'),0,.055,0,.007);break;
  case 'glassdiv':case 'window':{
  let fr=mat(colour,'metal'),seal=mat('#424743','flat'),glass=mat('#dcecf0','glass'),div=a.id==='panoramic'?3:a.id==='casement'?2:a.type==='glassdiv'?2:1;
@@ -273,7 +273,7 @@ export function makeAsset(a,colour=a.color){
  case 'sconce':{
  cy(g,.12,.12,.045,mat(colour,'metal'),0,.18,-.08).rotation.x=Math.PI/2;
  rod(g,[0,.18,-.08],[0,.18,.025],.026,mat(colour,'metal'));
- ell(g,.26,.31,.20,mat('#f4e9d5','shine'),0,.22,.033);
+ ell(g,.26,.31,.20,mat('#f4e9d5','shine'),0,.22,.033).name='Emitter';
  break}
  case 'bowl':{
  const pts=[new THREE.Vector2(0,.015),new THREE.Vector2(.09,.012),new THREE.Vector2(.16,.085),new THREE.Vector2(.158,.105),new THREE.Vector2(.14,.102),new THREE.Vector2(.112,.05),new THREE.Vector2(0,.028)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'stone'));break}
@@ -300,7 +300,7 @@ export function makeAsset(a,colour=a.color){
   for(let j=0;j<3;j++){const t=j*Math.PI*2/3;rod(g,[sx,y,0],[sx+r*.98*Math.cos(t),y,r*.98*Math.sin(t)],.0028,rim)}
  }
  cy(g,.035,.035,.054,rim,sx,sy+.08,0,32);
- ell(g,.085,.12,.085,new THREE.MeshPhysicalMaterial({color:'#fff2d1',roughness:.32,emissive:'#f7ce87',emissiveIntensity:.18}),sx,sy-.015,0);
+ ell(g,.085,.12,.085,new THREE.MeshPhysicalMaterial({color:'#fff2d1',roughness:.32,emissive:'#f7ce87',emissiveIntensity:.18}),sx,sy-.015,0).name="Emitter";
  break}
  case 'tablelamp':{
  const ceramic=mat('#d1c5ae','stone');
@@ -312,9 +312,9 @@ export function makeAsset(a,colour=a.color){
  shade.emissive.set('#ffce87');shade.emissiveIntensity=.46;shade.userData.shade=true;
  const top=mesh(g,dome,shade,0,.335,0);top.scale.y=.80;
  const rim=mesh(g,new THREE.TorusGeometry(.208,.0035,8,96),collar,0,.314,0);rim.rotation.x=Math.PI/2;
- ell(g,.084,.095,.084,new THREE.MeshPhysicalMaterial({color:'#fff0c9',emissive:'#ffcb7d',emissiveIntensity:.18,roughness:.4}),0,.36,0);
+ ell(g,.084,.095,.084,new THREE.MeshPhysicalMaterial({color:'#fff0c9',emissive:'#ffcb7d',emissiveIntensity:.18,roughness:.4}),0,.36,0).name="Emitter";
  break}
- case 'pendant':rod(g,[0,0,0],[0,.48,0],.014,dark);ell(g,.55,.34,.55,mat('#efe4cc','shine'),0,.19,0);break;
+ case 'pendant':rod(g,[0,.29,0],[0,.50,0],.009,dark);cy(g,.07,.07,.025,dark,0,.493,0);ell(g,.55,.34,.55,mat('#efe4cc','shine'),0,.19,0).name='Emitter';break;
  case 'rug':{
  b(g,w,.025,d,mat(colour,'rug'),0,.014,0,.01);for(let j=0;j<2;j++)for(let i=0;i<44;i++)rod(g,[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2-.004)],[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2+.035)],.004,mat('#cbbfa6','fabric'));break}
  case 'tree':case 'ficus':case 'palm':{
@@ -361,7 +361,7 @@ export function makeAsset(a,colour=a.color){
   const book=new THREE.Group(),bw=w-i*.024,bd=d-i*.015,hh=.043;
   const cover=mat(['#cfc4af','#786a56','#a2ad96'][i],'fabric');
   b(book,bw,.0048,bd,cover,0,.0027,0,.0014);b(book,bw,.005,bd,cover,0,hh-.0027,0,.0015);
-  b(book,bw-.014,hh-.011,bd-.014,paper,.003,hh*.5,0,.0018);
+  b(book,bw-.014,hh-.0095,bd-.014,paper,.003,hh*.5,0,.0018);
   b(book,.012,hh,bd,cover,-bw/2+.006,hh/2,0,.004);
   // Sculpted page edges: minute irregular lines, spine hinge and cover boards.
   for(let j=1;j<13;j++){let yy=.006+j*(hh-.012)/13;let shift=.0006*Math.sin(j*4.1+i);
@@ -369,8 +369,8 @@ export function makeAsset(a,colour=a.color){
    b(book,.0011,.00065,bd-.017,edge,bw/2-.0068,yy,shift,.00025);
   }
   const foil=mat(i===1?'#b8a17b':'#787b69','metal');
-  for(let j=0;j<3;j++)b(book,bw*(.35-j*.08),.0007,.0028,foil,-bw*.08,hh+.0003,-bd*.15+j*.018,.0003);
-  book.position.set(i*.005,i*.046,0);book.rotation.y=i*.08-.035;g.add(book);
+  for(let j=0;j<3;j++)b(book,bw*(.35-j*.08),.0007,.0028,foil,-bw*.08,hh-.00015,-bd*.15+j*.018,.0003);
+  book.position.set(i*.005,i*.043,0);book.rotation.y=i*.08-.035;g.add(book);
  }
  break}
 
@@ -399,6 +399,7 @@ export function makeAsset(a,colour=a.color){
  const stitch=mat(new THREE.Color(colour).multiplyScalar(.86).getStyle(),'fabric');
  for(let edge of [0,nx]){let pts=[];for(let j=0;j<=ny;j++){const k=(j*(nx+1)+edge)*3;pts.push(new THREE.Vector3(...vertices.slice(k,k+3)))}mesh(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),ny,.0029,5,false),stitch)}
  rod(g,[-w/2-.06,h,.005],[w/2+.06,h,.005],.012,mat('#9c886e','metal'));
+ for(const x of [-w*.42,w*.42])rod(g,[x,h,.005],[x,h,-d*.5-.016],.014,mat('#9c886e','metal'));
  break}
 
  }

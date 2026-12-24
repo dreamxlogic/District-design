@@ -228,8 +228,19 @@ export class StudioScene {
  updateSunWeights(){const f=this.daylight/100,total=.06+f*4.65,n=this.quality==='ultra'?4:1;
   this.sun.intensity=total/n;for(const l of this.sunTaps)l.intensity=n>1?total/n:0;
  }
+ placeEmitter(id){
+  const obj=this.objects.get(id),light=this.fixtureLights.get(id);
+  if(!light||!obj)return;
+  const bulb=obj.getObjectByName('Emitter');
+  if(bulb)bulb.getWorldPosition(light.position);
+  else obj.getWorldPosition(light.position);
+ }
  lightShade(obj){
-  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.72:0});
+  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.67:0;
+   if(o.name==='Emitter'){
+     if(!o.userData.localBulb){o.material=o.material.clone();o.userData.localBulb=true}
+     o.material.emissive.set('#ffda97');o.material.emissiveIntensity=this.lampsOn?1.85:0;
+   }});
  }
  setTime(value,lamps=true){
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
@@ -250,7 +261,7 @@ export class StudioScene {
  obj.position.set(item.x,renderY(item,items),item.z);obj.rotation.y=item.rotation||0;this.updateContact(item);
  if(a.mode==='Lighting'){this.lightShade(obj);
   let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?5:a.type==='pendant'?12:a.type==='tablelamp'?1.65:4.6;this.scene.add(light);this.fixtureLights.set(item.id,light)}
-  light.position.set(item.x+(a.type==='arclamp'?1.02*Math.cos(item.rotation||0):0),renderY(item,items)+(a.type==='pendant'?.19:a.type==='arclamp'?1.80:a.type==='tablelamp'?.344:a.h*.77),item.z-(a.type==='arclamp'?1.02*Math.sin(item.rotation||0):0));
+  this.placeEmitter(item.id);
  }}
  // Every installed opening becomes its own broad, directional daylight source.
  const windows=items.filter(i=>i.wall&&(BY_ID[i.asset].type==='window'||i.asset==='frenchdoor'));
@@ -261,7 +272,7 @@ export class StudioScene {
   const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
   l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
  }
- for(const i of items.filter(q=>q.supportId)){const obj=this.objects.get(i.id);if(obj){obj.position.y=meshContactY(i,items,this.objects);this.updateContact(i,items)}}
+ for(const i of items.filter(q=>q.supportId)){const obj=this.objects.get(i.id);if(obj){obj.position.y=meshContactY(i,items,this.objects);this.placeEmitter(i.id);this.updateContact(i,items)}}
  this.rebuildWalls(items);this.applyWallVisibility();
  if(this.selectedId)this.select(this.selectedId);
  }
@@ -355,8 +366,8 @@ export class StudioScene {
  this.drag.current=next;this.shadowDirty=true;
  const previewItems=this.itemData.map(i=>i.id===next.id?next:i.supportId===next.id?followSurface(i,next):i);
  const changed=a.type==='rug'?previewItems:previewItems.filter(q=>q.id===next.id||q.supportId===next.id);
- for(const q of changed){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);const l=this.fixtureLights.get(q.id),a=BY_ID[q.asset];if(l)l.position.set(q.x+(a.type==='arclamp'?1.02*Math.cos(q.rotation||0):0),renderY(q,previewItems)+(a.type==='pendant'?.19:a.type==='arclamp'?1.80:a.type==='tablelamp'?.344:a.h*.77),q.z-(a.type==='arclamp'?1.02*Math.sin(q.rotation||0):0));}
- for(const q of changed.filter(i=>i.supportId)){const obj=this.objects.get(q.id);if(obj){obj.position.y=meshContactY(q,previewItems,this.objects);this.updateContact(q,previewItems)}}
+ for(const q of changed){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);this.placeEmitter(q.id);}
+ for(const q of changed.filter(i=>i.supportId)){const obj=this.objects.get(q.id);if(obj){obj.position.y=meshContactY(q,previewItems,this.objects);this.placeEmitter(q.id);this.updateContact(q,previewItems)}}
  if(isOpening(a))this.rebuildWalls(this.itemData.map(i=>i.id===next.id?next:i));
  if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
  }

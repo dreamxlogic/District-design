@@ -168,3 +168,23 @@ test('Riverside furniture clears neighbouring solids before any user edits',()=>
  const room=DEFAULT_ITEMS.filter(i=>i.y===0);
  for(const item of room)assert.equal(P.obstruction(item,room),null,item.asset);
 });
+test('all fixture bulb anchors are finite and follow rotation and movement',()=>{
+ for(const asset of CATALOG.filter(a=>a.mode==='Lighting')){
+  const obj=makeAsset(asset),bulb=obj.getObjectByName('Emitter');
+  assert.ok(bulb,asset.id);
+  const original=bulb.getWorldPosition(new THREE.Vector3());
+  assert.ok(original.y>0&&original.y<=asset.h,asset.id);
+  obj.position.set(1,.5,-.6);obj.rotation.y=1.37;
+  const moved=bulb.getWorldPosition(new THREE.Vector3());
+  assert.ok(moved.distanceTo(original.applyAxisAngle(new THREE.Vector3(0,1,0),1.37).add(obj.position))<1e-5);
+ }
+});
+test('shelf books sit on top of shelves and stacked volumes touch',()=>{
+ const shelf=makeAsset(BY_ID.shelf).children[0];
+ for(const [i,book] of shelf.children.slice(8).entries()){
+  const floor=shelf.children[3+Math.floor(i/6)];
+  assert.ok(Math.abs(book.position.y-book.geometry.parameters.height/2-floor.position.y-floor.geometry.parameters.height/2)<.0001);
+ }
+ const stack=makeAsset(BY_ID.books).children[0].children;
+ for(let i=1;i<3;i++)assert.ok(Math.abs(stack[i].position.y-stack[i-1].position.y-.043)<.0001);
+});

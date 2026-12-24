@@ -47,7 +47,7 @@ def softbox(name,pos,dim,mat,rounding=.09,n=30,seat=False,seed=0,wrinkle=.008):
             # Compressed cushion rear where a back cushion and throw pillow rest.
             dent=.022*exp(-((x+.63)*2.7)**2-((y-.62)*3.4)**2)+.018*exp(-((x-.64)*3.2)**2-((y-.57)*3.1)**2)
             q.z-=direction.z*dent
-            q.z+=.006*direction.z*sin(x*4+seed)*cos(y*4)
+            q.z+=.011*direction.z*(1-x*x)*(1-y*y)+.006*direction.z*sin(x*4+seed)*cos(y*4)
         j=len(vs);lookup[key]=j;vs.append(tuple(q));return j
     for axis in range(3):
         u=(axis+1)%3;v=(axis+2)%3
@@ -64,8 +64,9 @@ def softbox(name,pos,dim,mat,rounding=.09,n=30,seat=False,seed=0,wrinkle=.008):
 
 def sewn_seat(name,pos,dim,seed):
     o=softbox(name,pos,dim,'tint_fabric',.10,34,True,seed,.008)
-    points=bm.rounded_loop(dim[0]-.026,dim[1]-.030,min(.105,dim[0]*.2),.001,18)
+    points=bm.rounded_loop(dim[0]-.001,dim[1]-.001,.097,.002,18)
     p=bm.cord(name+' double welt',points,.0032,'fabric_welt',True,2);p.location=pos
+    return o
     return o
 
 def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standalone=False):
@@ -75,7 +76,7 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
         edge=max(abs(u),abs(v));puff=(max(0,1-u*u)*max(0,1-v*v))**.42
         elongated=w/h>1.6
         corner_round=1-.045*abs(u*v)**6
-        x=u*w/2*corner_round*(1-(.025*abs(v)**7 if elongated else .075*(1-v*v)))+.014*w*sin(v*3+seed)*max(0,1-u*u)
+        x=u*w/2*corner_round*(1-(.015*abs(v)**7 if elongated else .055*(1-v*v)))+.014*w*sin(v*3+seed)*max(0,1-u*u)
         z=v*h/2*corner_round*(1-(.035*abs(u)**8 if elongated else (.055 if v>0 else -.018)*(1-u*u)))+(.023 if elongated else .038)*h*sin(u*2.9+seed*.7)*max(0,1-v*v)
         # Fold lines originate at seam and compressed bottom corners; center stays plump.
         bottom=exp(-4.8*(v+1));corners=exp(-7*(1-edge))
@@ -87,6 +88,11 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
         ripple+=.003*exp(-((v-.83)*7)**2)*sin(u*26+seed+sin(u*8))*max(0,1-u*u)
         y=side*max(.0005,.007+(depth/2-.007)*puff+(ripple+crease)*(.58 if elongated else 1))
         if v<-.72:y*=1+.09*exp(-((v+.85)*7)**2)
+        # Tapered creases run diagonally from the two compressed side seams.
+        for sign in (-1,1):
+            run=1-u*sign
+            fold=v-.25*sin(seed*sign)-sign*run*.62
+            y-=side*.011*exp(-3.7*run)*(exp(-(fold/.056)**2)-.42*exp(-((fold+.082)/.074)**2))
         z+=.004*(1-u*u)*bottom # compressed base with seam held at the seat
         return Vector((x,y,z))
     for side in (-1,1):
@@ -113,13 +119,23 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
     vs=[rotation@p for p in vs];seam=[rotation@p for p in seam]
     minz=min(p.z for p in vs)
     offset=Vector((center[0],center[1],base-minz+.002))
-    vs=[p+offset for p in vs];seam=[p+offset for p in seam]
+    def settle(p):
+        q=p+offset
+        if not standalone:
+            # Soft fill flattens into a contact patch instead of balancing on a single corner.
+            q.z=max(.490,q.z-.022*exp(-max(0,q.z-.48)*11))
+        return q
+    vs=[settle(p) for p in vs];seam=[settle(p) for p in seam]
     ob=bm.mesh(name,[tuple(p) for p in vs],faces,mat,uv)
     # Fine double-sewn piping follows the exact curved panel intersection.
     bm.cord(name+' tailored seam',[tuple(p) for p in seam],.0025,mat,True,2)
     return ob
 
-def throw(cx,front=-.82,top=.49):
+def throw(cx,seat,top=.49):
+    # Sample the upholstered surface itself, including compression and crown.
+    bpy.context.view_layer.update()
+    geo=seat.data
+    bvh=BVHTree.FromPolygons([seat.matrix_world@v.co for v in geo.vertices],[tuple(f.vertices) for f in geo.polygons])
     # Continuous cloth follows the chaise contour, with genuine folded geometry
     # and the hem contacting the floor rather than suspended in space.
     profile=[(.16,top+.008),(-.06,top+.01),(-.29,top+.014),(-.54,top+.014),(-.671,top+.011),(-.73,top-.018),(-.759,top-.075),(-.77,.34),(-.778,.21),(-.79,.095),(-.809,.041),(-.845,.016),(-.886,.027),(-.928,.008)]
@@ -131,10 +147,16 @@ def throw(cx,front=-.82,top=.49):
         pool=max(0,(t-.69)/.31)
         phase=u+.062*sin(t*5.1+u*3)+.019*sin(u*8-t*4)+.034*pool*sin(12*u)
         wave=.52+.30*sin(phase*8*pi)+.18*sin(phase*13*pi+t*5)+.09*cos(phase*23*pi-t*4)
-        rise=offset+.004+(.04+.025*turn)*wave+.008*sin(phase*36*pi)
+        rise=offset+.003+(.017+.042*turn)*max(0,wave)+.003*sin(phase*36*pi)
         x=cx+(u-.5)*(.49+.105*pool+.068*cos(t*5))+.088*sin(t*4.6)
         y-=turn*rise+pool*(.022*sin(u*11)+.018*cos(u*24))
         z+=rise*(1-turn)*(1-.88*pool)+pool*.011*sin(u*27+t*33)
+        if t<.42:
+            pt=bvh.ray_cast(Vector((x,y,.68)),Vector((0,0,-1)),.38)[0]
+            if pt:
+                tension=max(0,min(1,(t-.29)/.12))
+                rest=pt.z+.003+offset+.028*max(0,wave-.22)**2
+                z=max(pt.z+.002+offset,rest*(1-tension)+z*tension)
         return (x,y,max(.006,z))
     for j in range(L+1):
         for i in range(N+1):
@@ -162,27 +184,28 @@ def throw(cx,front=-.82,top=.49):
         bm.rod('Individual cotton fringe',q,end,.0016,.0011,'cream_knit',5)
 
 def sofa(sectional=True,w=3.25,d=1.65,h=.86):
-    sw=(w-.48)/3;body=.27 if sectional else 0;dep=1.1 if sectional else d
+    sw=(w-.60)/3;body=.27 if sectional else 0;dep=1.1 if sectional else d
     # Recessed plinth grounds the sofa. Wood is only visible at the floor.
     softbox('Hidden recessed plinth',(0,body,.063),(w-.18,dep-.15,.115),'dark_metal',.022,10,False,0,.001)
     softbox('Upholstered foundation',(0,body,.20),(w,dep,.34),'tint_fabric',.13,28,False,1,.003)
     softbox('Continuous upholstered rear rail',(0,body+dep/2-.095,.54),(w-.09,.19,.63),'tint_fabric',.085,26,False,2,.004)
     for side in (-1,1):
-        softbox('Padded rolled arm',(side*(w/2-.19),body-.022,.414),(.385,dep-.055,.60),'tint_fabric',.165,36,False,side+7,.006)
+        softbox('Padded rolled arm',(side*(w/2-.15),body-.022,.414),(.307,dep-.055,.60),'tint_fabric',.165,36,False,side+7,.006)
     for j in range(3):
         x=(j-1)*sw;chaise=sectional and j==0
         paddepth=d-.17 if chaise else dep-.255;cy=.01 if chaise else body-.087
         if chaise:softbox('Chaise foundation',(x,cy,.20),(sw+.02,paddepth+.04,.34),'tint_fabric',.13,27,False,3,.004)
-        sewn_seat('Segmented seat cushion '+str(j),(x,cy,.413),(sw-.024,paddepth,.195),j+2)
+        seat=sewn_seat('Segmented seat cushion '+str(j),(x,cy,.413),(sw-.007,paddepth,.195),j+2)
+        if chaise:chaiseSeat=seat
         # Loose feather back cushions meet seat and rear rail, softly leaning.
-        pillow('Loose back cushion '+str(j),sw-.027,.36,.20,'tint_fabric',base=.468,center=(x,body+dep/2-.31),lean=-.16,roll=.012*(j-1),seed=j+11)
+        pillow('Loose back cushion '+str(j),sw-.008,.39,.215,'tint_fabric',base=.486,center=(x,body+dep/2-.316),lean=-.16,roll=.012*(j-1),seed=j+11)
     # The loose pillows rest on the seat exactly; their back faces approach
     # the padded back. Each is uniquely deformed, not a uniform rounded box.
-    pillow('Oat linen scatter cushion',.43,.385,.185,'oat_fabric',base=.475,center=(-w/2+.47,body+dep/2-.46),lean=-.24,roll=.21,seed=17)
-    pillow('Olive velvet scatter cushion',.44,.40,.182,'sage_fabric',base=.478,center=(-w/2+.88,body+dep/2-.49),lean=-.30,roll=-.14,seed=23)
-    pillow('Asymmetric oat cushion',.45,.375,.17,'oat_fabric',base=.475,center=(w/2-.73,body+dep/2-.48),lean=-.30,roll=.17,seed=31)
-    pillow('Olive accent cushion',.40,.365,.18,'sage_fabric',base=.478,center=(w/2-.41,body+dep/2-.46),lean=-.17,roll=-.23,seed=34)
-    if sectional:throw(-sw+.03,front=-d/2+.03,top=.513)
+    pillow('Oat linen scatter cushion',.43,.385,.185,'oat_fabric',base=.475,center=(-w/2+.51,body+dep/2-.515),lean=-.30,roll=-.14,seed=17)
+    pillow('Olive velvet scatter cushion',.44,.40,.182,'sage_fabric',base=.478,center=(-w/2+.955,body+dep/2-.555),lean=-.39,roll=.13,seed=23)
+    pillow('Asymmetric oat cushion',.45,.375,.17,'oat_fabric',base=.475,center=(w/2-.94,body+dep/2-.575),lean=-.35,roll=.12,seed=31)
+    pillow('Olive accent cushion',.40,.365,.18,'sage_fabric',base=.478,center=(w/2-.52,body+dep/2-.50),lean=-.21,roll=-.085,seed=34)
+    if sectional:throw(-sw+.03,chaiseSeat,top=.513)
 
 def standalone():
     pillow('Detached hand-tailored linen cushion',.47,.43,.20,'tint_fabric',base=0,center=(0,0),lean=-.22,roll=-.10,seed=39,standalone=True)
