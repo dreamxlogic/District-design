@@ -350,16 +350,16 @@ export function makeAsset(a,colour=a.color){
  return g;
 }
 export const DEFAULT_ITEMS=[
- {id:'s1',asset:'sonoma',x:-1.30,z:-1.92,y:0,rotation:0,color:'#e4ddce'},
+ {id:'s1',asset:'sonoma',x:-1.03,z:-1.92,y:0,rotation:0,color:'#e4ddce'},
  {id:'s2',asset:'linden',x:1.83,z:-.68,y:0,rotation:-.6,color:'#915734'},
- {id:'s3',asset:'archer',x:-.85,z:.03,y:0,rotation:0,color:'#69462d'},
+ {id:'s3',asset:'archer',x:-.60,z:.12,y:0,rotation:0,color:'#69462d'},
  {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
  {id:'s5',asset:'olive',x:2.92,z:-2.42,y:0,rotation:0,color:'#657050'},
  {id:'s6',asset:'arc',x:1.25,z:-2.30,y:0,rotation:.65,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
- {id:'s9',asset:'bloom',x:-.97,z:-.12,y:.43,rotation:0,color:'#e7dfc4'},
- {id:'s10',asset:'books',x:-.48,z:.20,y:.43,rotation:.15,color:'#d7c9b5'},
+ {id:'s9',asset:'bloom',x:-.72,z:-.03,y:.43,rotation:0,color:'#e7dfc4'},
+ {id:'s10',asset:'books',x:-.23,z:.29,y:.43,rotation:.15,color:'#d7c9b5'},
  {id:'s11',asset:'mushroom',x:-1.88,z:-3.12,y:.78,rotation:0,color:'#e1d3ba'},
  {id:'s12',asset:'bowl',x:-.58,z:-3.12,y:.78,rotation:0,color:'#b29d80'}
 ];

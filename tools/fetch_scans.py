@@ -26,7 +26,7 @@ def fetch(entry):
 SETS={
     'linen':('rough_linen',768,.88,.39),
     'leather':('brown_leather',768,.86,.56),
-    'wool':('poly_wool_herringbone',1024,.89,.68),
+    'wool':('poly_wool_herringbone',1024,.845,1.65),
     'knit':('wool_boucle',768,.87,.60),
     'wood':('natural_walnut_veneer',1024,.88,.78),
     'floor':('wood_floor',1024,.83,.92),

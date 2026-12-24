@@ -27,7 +27,7 @@ export class StudioScene {
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
  this.ambient=new THREE.HemisphereLight('#fff4e1','#b7c0b7',2.2);this.scene.add(this.ambient);
- this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(6.4,6.0,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.012;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
+ this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(6.4,6.0,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.012;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.5;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  this.fill=new THREE.DirectionalLight('#f3e8d7',1.05);this.fill.position.set(-4,6,7); this.scene.add(this.fill);
  this.warmLight=new THREE.PointLight('#ffd39a',9,7,2);this.warmLight.position.set(-3.0,1.9,-1.5);this.scene.add(this.warmLight);this.fixtureLights=new Map();this.lampsOn=true;
  this.outside=makeCityExterior(this.scene);this.daylight=90;this.photoSky=null;this.photographicLight=false;
@@ -172,8 +172,8 @@ export class StudioScene {
  if(mode==='overhead'){camera.position.set(0,14,.001);camera.up.set(0,0,-1)}
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
- }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(.72,1.66,3.18)}
- this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.24;this.controls.rotateSpeed=.32;this.controls.panSpeed=.45;this.controls.zoomSpeed=.42;this.controls.enablePan=false;this.controls.minDistance=1.15;this.controls.maxDistance=18;this.controls.minZoom=.65;this.controls.maxZoom=1.65;this.controls.target.set(mode==='walk'?.34:0,mode==='walk'?1.05:.10,mode==='walk'?-1.42:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
+ }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(2.56,1.65,3.14)}
+ this.camera=camera;this.controls=new OrbitControls(camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.24;this.controls.rotateSpeed=.32;this.controls.panSpeed=.45;this.controls.zoomSpeed=.42;this.controls.enablePan=false;this.controls.minDistance=1.15;this.controls.maxDistance=18;this.controls.minZoom=.65;this.controls.maxZoom=1.65;this.controls.target.set(mode==='walk'?-.20:0,mode==='walk'?1.12:.10,mode==='walk'?-1.23:-.4);this.controls.maxPolarAngle=Math.PI/2-.025;this.controls.minPolarAngle=.001;
  if(mode==='walk'){
   this.controls.minAzimuthAngle=-.65;this.controls.maxAzimuthAngle=.95;
   this.controls.minPolarAngle=1.29;this.controls.maxPolarAngle=1.55;
@@ -210,7 +210,7 @@ export class StudioScene {
  if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset||heroLoaded(a.id)&&!obj.userData.hero){if(obj)this.root.remove(obj);obj=makeDisplayAsset(a,item.color);obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
  obj.position.set(item.x,item.y||0,item.z);obj.rotation.y=item.rotation||0;this.updateContact(item);
  if(a.mode==='Lighting'){
-  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?8:a.type==='pendant'?16:9;this.scene.add(light);this.fixtureLights.set(item.id,light)}
+  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?5:a.type==='pendant'?12:a.type==='tablelamp'?3.6:6;this.scene.add(light);this.fixtureLights.set(item.id,light)}
   light.position.set(item.x+(a.type==='arclamp'?.8*Math.cos(item.rotation||0):0),item.y+(a.type==='pendant'?.19:a.h*.77),item.z-(a.type==='arclamp'?.8*Math.sin(item.rotation||0):0));
  }}
  this.rebuildWalls(items);this.applyWallVisibility();

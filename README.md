@@ -95,3 +95,9 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Smoother original upholstered shapes, refined leather and wool shading, subdued wood grain, warm painted walls, a clearer window view, a recentered walkthrough camera and new tabletop hydrangea arrangement.
 - The placement envelope now includes both the procedural fallback and Blender-model bounds; regression tests check rotated high-detail meshes at the room edges.
 - Existing saved layouts are not overwritten. The redesigned furnished starter is available from Project menu → Furnished starter after exporting any existing design.
+
+## 0.4 alpha — photographic graphics development
+- Checkpoint 1 imports eight CC0 Poly Haven scanned PBR material sets (color, roughness and normals), plus four detailed glTF models (armchair, stone coffee table, ceramic vessel and potted plant). Optimized local textures and compressed models are hosted with the game; procedural fallbacks keep the catalog usable if downloads fail. The asset source URLs, original checksums and licenses are tracked in `public/scans/*provenance.json`.
+- Checkpoint 2 adds an authentic HDR photograph for material reflections and environmental illumination and a 2560×1280 sunny city rooftop panorama. The outdoor photograph is a background; the room, windows, furniture, balcony and placement remain navigable 3D.
+- Checkpoint 3 repositions the initial walkthrough camera to a diagonal view, refines the furnished starter arrangement without touching existing saves, corrects material loading placeholders, refines fabric scale and local lighting. Automated placement/mesh tests pass. Physical iPad performance and comparisons against reference-quality offline renders remain to be validated.
+- The new assets and tools are free, with no required paid software or cloud-rendering subscription.
