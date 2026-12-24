@@ -22,8 +22,9 @@ function cloneFinish(finish,color,repeatX,repeatY){
 export class StudioScene {
  constructor(container,handlers={}){
  this.container=container;this.handlers=handlers;this.quality='high';this.ao=null;this.aoAvailable=true;
+ this.shaderFailure=null;
  this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#cbdceb');this.scene.fog=new THREE.Fog('#d5e0e7',21,68);
- this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
+ this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));this.renderer.debug.onShaderError=(gl,program,vs,fs)=>{this.shaderFailure=gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fs)||'Shader compilation failed';console.warn('Graphics shader unavailable',this.shaderFailure)};this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
  try{this.reflectionMap=createDaylightEnvironment(this.renderer);this.scene.environment=this.reflectionMap.texture;this.scene.environmentIntensity=.58;}catch(e){console.warn('Reflection environment unavailable',e)}
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
@@ -157,7 +158,7 @@ export class StudioScene {
  renderFrame(){
   this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;
   if(this.ao){
-   try{this.ao.render(this.scene,this.camera,this.quality==='ultra');return}catch(error){
+   try{this.shaderFailure=null;this.ao.render(this.scene,this.camera,this.quality==='ultra');if(this.shaderFailure)throw Error(this.shaderFailure);return}catch(error){
     console.warn('Contact shading disabled',error);this.ao.dispose();this.ao=null;this.aoAvailable=false;this.renderer.setRenderTarget(null);this.renderer.shadowMap.needsUpdate=true;
    }
   }
