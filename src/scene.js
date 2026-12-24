@@ -1,3 +1,4 @@
+import {SUNLIGHT,sunKey} from './daylight.js';
 import {updateBounce} from './daylight.js';
 import { CameraRig } from './cameraRig.js';
 import * as THREE from 'three';
@@ -35,7 +36,7 @@ export class StudioScene {
  // edges of cast shadows instead of adding an artificial gray blur.
  this.sunTaps=[];
  for(const [dx,dy,dz] of [[.085,.04,.045],[-.07,.055,.03],[.014,-.075,-.08]]){
-  const l=new THREE.DirectionalLight('#ffe7ce',0);l.position.copy(this.sun.position).add(new THREE.Vector3(dx,dy,dz));l.target.position.copy(this.sun.target.position);
+  const l=new THREE.DirectionalLight('#ffe7ce',0);l.userData.offset=new THREE.Vector3(dx,dy,dz);l.position.copy(this.sun.position).add(l.userData.offset);l.target.position.copy(this.sun.target.position);
   l.castShadow=true;l.shadow.camera.copy(this.sun.shadow.camera);l.shadow.mapSize.set(2048,2048);l.shadow.normalBias=.006;l.shadow.bias=-.00012;l.shadow.radius=2.7;this.sunTaps.push(l);
  }
  this.fill=new THREE.DirectionalLight('#f3e8d7',1.05);this.fill.position.set(-4,6,7); this.scene.add(this.fill);
@@ -59,7 +60,7 @@ export class StudioScene {
  studio?.addEventListener('dragstart',preventSelection);
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('lostpointercapture',e=>{if(this.pointerMap.has(e.pointerId))this.onUp(e,true)});
- canvas.addEventListener('wheel',e=>{e.preventDefault();e.stopImmediatePropagation();if(!this.drag)this.zoom(Math.exp(-THREE.MathUtils.clamp(e.deltaY,-160,160)*.0024))},{passive:false});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();e.stopImmediatePropagation();this.wheeling=true;clearTimeout(this.settle);this.settle=setTimeout(()=>{this.wheeling=false;this.dirty=true},150);if(!this.drag)this.zoom(Math.exp(-THREE.MathUtils.clamp(e.deltaY,-160,160)*.0024))},{passive:false});
  canvas.addEventListener('pointerdown',this.onDown.bind(this),{capture:true});canvas.addEventListener('pointermove',this.onMove.bind(this),{capture:true});canvas.addEventListener('pointerup',this.onUp.bind(this),{capture:true});canvas.addEventListener('pointercancel',this.onUp.bind(this),{capture:true});
  window.addEventListener('keydown',this.onKey.bind(this));
  this.animate();
@@ -101,9 +102,18 @@ export class StudioScene {
    mesh.userData.surface=name;
    if(p.y0<.001){
     const trim=box(group,w,.095,.045,this.trimMaterial||mat('#e4dfd5'),(p.x0+p.x1)/2,.0475,WALL_THICKNESS/2+.02);trim.userData.surface=name;this.trim.push(trim)
+    const cap=box(group,w,.018,.026,trim.material,trim.position.x,.103,WALL_THICKNESS/2+.012);cap.userData.surface=name;
+    if(h>.42&&w>1.4){
+     const x=p.x0+.48,z=WALL_THICKNESS/2;
+     const plate=box(group,.082,.126,.009,mat('#ede9df'),x,.31,z+.004);plate.userData.surface=name;
+     for(const dy of [-.028,.028])for(const dx of [-.009,.009]){
+      const slot=box(group,.003,.013,.002,mat('#49433d'),x+dx,.31+dy,z+.009);slot.userData.surface=name;
+     }
+    }
    }
    if(p.y1>SIZE.h-.001){
     const crown=box(group,w,.072,.065,this.trimMaterial||mat('#e4dfd5'),(p.x0+p.x1)/2,SIZE.h-.027,WALL_THICKNESS/2+.02);crown.userData.surface=name;this.trim.push(crown)
+    const lip=box(group,w,.022,.085,crown.material,crown.position.x,SIZE.h-.013,WALL_THICKNESS/2+.034);lip.userData.surface=name;
    }
   }
   for(const i of items.filter(i=>i.wall===name&&isOpening(BY_ID[i.asset]))){
@@ -177,7 +187,16 @@ export class StudioScene {
   if(this.contextLost)return;
   this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;
   if(this.ao){
-   try{this.shaderFailure=null;this.ao.render(this.scene,this.camera,this.quality==='ultra');if(this.shaderFailure)throw Error(this.shaderFailure);return}catch(error){
+   try{this.shaderFailure=null;const moving=!this.capturing&&(this.pointerMap.size>0||this.wheeling);
+    let focus=0;
+    const target=this.objects.get(this.selectedId);
+    if(!moving&&target&&this.blur&&this.camera.isPerspectiveCamera){
+     this.camera.updateMatrixWorld();
+     const point=target.getWorldPosition(new THREE.Vector3());
+     point.y+=BY_ID[target.userData.asset].h*.5;
+     focus=Math.max(.2,-point.applyMatrix4(this.camera.matrixWorldInverse).z);
+    }
+    this.ao.render(this.scene,this.camera,this.quality==='ultra',moving,focus,this.blur||0);if(this.shaderFailure)throw Error(this.shaderFailure);return}catch(error){
     console.warn('Contact shading disabled',error);this.ao.dispose();this.ao=null;this.aoAvailable=false;this.renderer.setRenderTarget(null);this.renderer.shadowMap.needsUpdate=true;
    }
   }
@@ -190,7 +209,7 @@ export class StudioScene {
   const {width,height}=photoSize(oldSize.x,oldSize.y);
   try{
    if(this.selectedHelper)this.selectedHelper.visible=false;this.grid.visible=false;
-   this.setQuality('ultra');this.renderer.setPixelRatio(1);this.renderer.setSize(width,height,false);
+   this.capturing=true;this.setQuality('ultra');this.renderer.setPixelRatio(1);this.renderer.setSize(width,height,false);
    const fine=Math.min(4096,this.renderer.capabilities.maxTextureSize);
    if(this.sun.shadow.mapSize.x!==fine){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(fine,fine)}
    this.shadowDirty=true;this.renderFrame();
@@ -200,7 +219,7 @@ export class StudioScene {
    if(high-low<6)throw Error('The graphics device did not return a usable image. Try High or Performance.');
    return {url:this.renderer.domElement.toDataURL('image/png'),width,height};
   }finally{
-   this.setQuality(oldQuality);this.renderer.setPixelRatio(oldRatio);this.renderer.setSize(oldSize.x,oldSize.y,false);
+   this.capturing=false;this.setQuality(oldQuality);this.renderer.setPixelRatio(oldRatio);this.renderer.setSize(oldSize.x,oldSize.y,false);
    if(this.sun.shadow.mapSize.x!==oldShadow){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(oldShadow,oldShadow)}
    if(this.selectedHelper)this.selectedHelper.visible=selected;this.grid.visible=grid;
    this.shadowDirty=true;this.dirty=true;
@@ -231,7 +250,7 @@ export class StudioScene {
    this.scene.background=new THREE.Color('#737a8d').lerp(new THREE.Color('#cbdceb'),f);this.scene.backgroundIntensity=1;this.scene.backgroundRotation.set(0,0,0);
   }
  }
- updateSunWeights(){const f=this.daylight/100,total=.06+f*5.1,n=this.quality==='ultra'?4:1;
+ updateSunWeights(){const f=this.daylight/100,total=f*SUNLIGHT[sunKey(this.sunMode)].power,n=this.quality==='ultra'?4:1;
   this.sun.intensity=total/n;for(const l of this.sunTaps)l.intensity=n>1?total/n:0;
  }
  placeEmitter(id){
@@ -257,7 +276,16 @@ export class StudioScene {
   }
   updateBounce(this.bounce,glass,this.sun.position,this.daylight/100,this.floorSurface.material.color);
  }
- setTime(value,lamps=true){
+ setTime(value,lamps=true,mode=this.sunMode){
+  this.sunMode=sunKey(mode);
+  const preset=SUNLIGHT[this.sunMode];
+  this.sun.position.fromArray(preset.position);this.sun.color.set(preset.color);
+  for(const light of this.sunTaps){
+   light.position.copy(this.sun.position).add(light.userData.offset);
+   light.color.copy(this.sun.color);
+  }
+  for(const light of this.windowLights.values())light.color.set(preset.sky);
+  this.ambient.color.set(preset.sky);
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
   this.updateSunWeights();this.ambient.intensity=.08+f*.125;this.fill.intensity=.045+f*.09;
   this.scene.environmentIntensity=this.photographicLight?.082+f*.22:.12+f*.27;
@@ -265,7 +293,7 @@ export class StudioScene {
   for(const obj of this.objects.values())this.lightShade(obj);this.warmLight.intensity=0;
   for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;
   for(const light of this.windowLights.values())light.intensity=.05+f*4.4;
-  this.relight(this.itemData);this.applyBackdrop();this.renderer.toneMappingExposure=1.025;this.dirty=true
+  this.relight(this.itemData);this.applyBackdrop();this.renderer.toneMappingExposure=1.025*2**(this.ev||0);this.dirty=true
  }
  setItems(items){this.shadowDirty=true;
  this.dirty=true;this.itemData=items;
@@ -387,7 +415,7 @@ export class StudioScene {
  }
  cancelDrag(release=true){const d=this.drag;if(!d)return;this.drag=null;this.grid.visible=false;this.setItems(this.itemData);this.controls.enabled=true;if(release){this.pointerMap.delete(d.pointerId);try{this.renderer.domElement.releasePointerCapture(d.pointerId)}catch{}}}
  onUp(e,unexpected=false){
- const was=this.pointerMap.delete(e.pointerId);if(!was&&!this.drag)return;
+ this.dirty=true;const was=this.pointerMap.delete(e.pointerId);if(!was&&!this.drag)return;
  if(e.cancelable)e.preventDefault();e.stopImmediatePropagation?.();
  if(this.drag?.pointerId===e.pointerId){
   if(e.type==='pointercancel'||unexpected){this.cancelDrag(false)}

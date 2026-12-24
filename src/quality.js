@@ -84,6 +84,26 @@ const compositeFragment=depthCommon+`
  uniform sampler2D colorTexture;
  uniform sampler2D aoTexture;
  uniform vec2 aoResolution;
+ uniform float focalDepth;
+ uniform float aperture;
+ // Lens blur in inverse distance. Reject closer silhouettes to prevent
+ // dark foreground outlines leaking into distant sunlit panes.
+ vec3 lens(vec2 uv,vec3 base){
+   if(aperture<=0.||focalDepth<=0.||orthographic>.5)return base;
+   float z=max(.1,-positionAt(uv).z);
+   float r=min(12.,resolution.y*.024*aperture*abs(1.-focalDepth/z));
+   if(r<.65)return base;
+   vec3 total=base;float weight=1.;
+   vec2 dir=vec2(.71,.704);
+   for(int i=0;i<16;i++){
+     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+     vec2 tap=uv+dir*r*sqrt((float(i)+.5)/16.)/resolution;
+     float sampleZ=-positionAt(tap).z;
+     float w=smoothstep(.85,1.,sampleZ/z);
+     total+=texture2D(colorTexture,tap).rgb*w;weight+=w;
+   }
+   return total/weight;
+ }
  uniform mat4 projection;
  uniform float orthographic;
  ${groundShader}
@@ -102,7 +122,7 @@ const compositeFragment=depthCommon+`
    return mix(c,a,.82);
  }
  void main(){
-   vec3 color=antiAlias(vUv);
+   vec3 color=lens(vUv,antiAlias(vUv));
    if(texture2D(depthTexture,vUv).r<.99995){
      vec3 pos=positionAt(vUv);
      float z=pos.z;
@@ -151,7 +171,7 @@ export class ContactOcclusion {
   this.uniforms={radiance:{value:this.target.texture},depthTexture:{value:this.target.depthTexture},inverseProjection:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},resolution:{value:new THREE.Vector2(1,1)},orthographic:{value:0},sampleCount:{value:16}};
   this.aoMaterial=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:aoFragment,depthTest:false,depthWrite:false,toneMapped:false,uniforms:this.uniforms});
   this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:compositeFragment,depthTest:false,depthWrite:false,toneMapped:true,uniforms:{...this.uniforms,
-   viewToRoom:{value:new THREE.Matrix4()},underside:{value:this.ground.target.depthTexture},colorTexture:{value:this.target.texture},aoTexture:{value:this.aoTarget.texture},aoResolution:{value:new THREE.Vector2(1,1)}
+   focalDepth:{value:0},aperture:{value:0},viewToRoom:{value:new THREE.Matrix4()},underside:{value:this.ground.target.depthTexture},colorTexture:{value:this.target.texture},aoTexture:{value:this.aoTarget.texture},aoResolution:{value:new THREE.Vector2(1,1)}
   }});
   this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material);this.quad.frustumCulled=false;this.scene.add(this.quad);
  }
@@ -160,10 +180,12 @@ export class ContactOcclusion {
   if(this.target.width!==size.x||this.target.height!==size.y){this.target.setSize(size.x,size.y);this.aoTarget.setSize(w,h)}
   this.uniforms.resolution.value.copy(size);this.material.uniforms.aoResolution.value.set(w,h);
  }
- render(scene,camera,ultra=false){
+ render(scene,camera,ultra=false,moving=false,focus=0,blur=0){
+  this.material.uniforms.focalDepth.value=focus;
+  this.material.uniforms.aperture.value=blur;
   if(this.renderer.shadowMap.needsUpdate||!this.groundReady){this.ground.capture(this.renderer,scene);this.groundReady=true}
   camera.updateMatrixWorld();this.material.uniforms.viewToRoom.value.copy(camera.matrixWorld);
-  this.resize();this.uniforms.sampleCount.value=ultra?24:16;
+  this.resize();this.uniforms.sampleCount.value=moving?8:ultra?24:16;
   this.uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse);
   this.uniforms.projection.value.copy(camera.projectionMatrix);
   this.uniforms.orthographic.value=camera.isOrthographicCamera?1:0;

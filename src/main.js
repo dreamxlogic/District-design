@@ -1,3 +1,4 @@
+import {sunKey} from './daylight.js';
 import './styles.css';
 import { CATALOG, BY_ID, FINISHES, DEFAULT_ITEMS, paletteFor, finishTexture } from './assets.js';
 import { StudioScene,createThumbnailRenderer } from './scene.js';
@@ -20,11 +21,15 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const STORE='district-design-v01';
 let stored=null;try{stored=JSON.parse(localStorage.getItem(STORE)||'null')}catch{}
 let state=stored&&Array.isArray(stored.items)?stored:{items:clone(DEFAULT_ITEMS),finishes:{},finishCost:0,snap:true,overlap:false,time:90,lamps:true,client:false};
+state.sun=sunKey(state.sun||(!stored?'golden':'afternoon'));
+state.ev=Math.min(1.5,Math.max(-1.5,+state.ev||0));
+state.blur=Math.min(1,Math.max(0,+state.blur||0));
 state.finishes=state.finishes||{};state.finishCost=state.finishCost||0;
 const includedWindow=()=>mountWall({id:'arch-window',asset:'panoramic',color:BY_ID.panoramic.color,included:true},'back',2.48,.10,false);
 const includedCurtain=(id,u)=>mountWall({id,asset:'sheer',color:BY_ID.sheer.color,included:true},'back',u,.14,false);
-function migrateItems(items,legacy=false){
+function migrateItems(items,legacy=false,starter=false){
  const result=[];
+ if(starter)result.push(mountWall({id:'arch-west',asset:'panoramic',color:BY_ID.panoramic.color,included:true},'right',-1.13,.10,false));
  if(legacy&&!items.some(i=>i.id==='arch-window'))result.push(includedWindow());
  for(const raw of items.filter(i=>BY_ID[i.asset])){
   const a=BY_ID[raw.asset];
@@ -45,7 +50,7 @@ function migrateItems(items,legacy=false){
  }
  return reconcileSurfaces(result);
 }
-state.items=migrateItems(state.items,!state.architectureVersion);state.architectureVersion=2;
+state.items=migrateItems(state.items,!state.architectureVersion,!stored);state.architectureVersion=2;
 let selected=state.items.find(i=>i.id==='s2')?.id||state.items.find(i=>!i.included)?.id||state.items[0]?.id||null,mode='Furnish',category='Chairs',query='',tab='item',currentFinish=null,finishColor=null,applyAll=false,selectedWall='back',history=[],future=[],leftCollapsed=false,rightCollapsed=false;
 let thumbs=new Map(),thumbQueue=new Set(),thumbRenderer=null,thumbBusy=false,toastTimer;
 const modes=[['Furnish','sofa'],['Build','build'],['Finishes','paint'],['Lighting','light'],['Decor','plant']];
@@ -66,7 +71,11 @@ scene.setQuality(savedQuality);
 function push(){history.push(clone(state));if(history.length>70)history.shift();future=[]}
 function mutate(action){push();action();state.items=reconcileSurfaces(state.items);sync()}
 function total(){return state.items.reduce((s,i)=>s+(i.included?0:(BY_ID[i.asset]?.price||0)),0)+state.finishCost}
-function sync(){scene.setSnap(state.snap);scene.allowOverlap=state.overlap;scene.mode=mode;scene.setItems(state.items);scene.setFinish(state.finishes,FINISHES);scene.setTime(state.time,state.lamps);if(!state.items.some(i=>i.id===selected))selected=null;scene.select(selected);renderBudget();renderInspector();el('undo').disabled=!history.length;el('redo').disabled=!future.length;}
+function applyLight(){
+ scene.ev=state.ev;scene.blur=state.blur;
+ scene.setTime(state.time,state.lamps,state.sun);
+}
+function sync(){scene.setSnap(state.snap);scene.allowOverlap=state.overlap;scene.mode=mode;scene.setItems(state.items);scene.setFinish(state.finishes,FINISHES);applyLight();if(!state.items.some(i=>i.id===selected))selected=null;scene.select(selected);renderBudget();renderInspector();el('undo').disabled=!history.length;el('redo').disabled=!future.length;}
 function renderBudget(){const t=total();el('budgetValue').textContent=state.client?money(t)+' / $15,000':money(t);el('budgetLabel').textContent=state.client?'Budget':'Project total';el('budgetBar').style.width=Math.min(t/15000*100,100)+'%';el('budgetBar').style.background=t>15000&&state.client?'#b77861':'var(--accent)'}
 function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();sync();notify('Undone')}
 function redo(){if(!future.length)return;history.push(clone(state));state=future.pop();sync();notify('Redone')}
@@ -84,8 +93,13 @@ function renderCatalog(){
  if(menu.dataset.mode!==mode){menu.innerHTML=options.map(c=>'<option value="'+c+'">'+c+'</option>').join('');menu.dataset.mode=mode}
  menu.value=category;
  menu.onchange=()=>{category=menu.value;renderCatalog()};
- el('modeTools').innerHTML=mode==='Lighting'?'<div class="mode-tools"><label>Daylight <span id="dayPct">'+state.time+'%</span></label><input id="daylight" type="range" min="0" max="100" value="'+state.time+'"><label class="switch">Room lights <input id="lamps" type="checkbox" '+(state.lamps?'checked':'')+'></label></div>':'';
- if(mode==='Lighting'){el('daylight').oninput=e=>{state.time=+e.target.value;el('dayPct').textContent=state.time+'%';scene.setTime(state.time,state.lamps)};el('lamps').onchange=e=>{state.lamps=e.target.checked;scene.setTime(state.time,state.lamps)}}
+ el('modeTools').innerHTML=mode==='Lighting'?'<div class="mode-tools"><label for="sunMode">Sun position</label><select id="sunMode" class="detail-select"><option value="morning">Morning</option><option value="noon">Midday</option><option value="afternoon">Afternoon</option><option value="golden">Golden hour</option></select><label>Daylight <span id="dayPct">'+state.time+'%</span></label><input id="daylight" type="range" min="0" max="100" value="'+state.time+'"><label for="ev">Exposure <span id="evValue">'+state.ev+' EV</span></label><input id="ev" type="range" min="-1.5" max="1.5" step=".1" value="'+state.ev+'"><label for="blur">Focus on selection · Walkthrough</label><input id="blur" type="range" min="0" max="1" step=".05" value="'+state.blur+'"><small>Blur requires High or Ultra</small><label class="switch">Room lights <input id="lamps" type="checkbox" '+(state.lamps?'checked':'')+'></label></div>':'';
+ if(mode==='Lighting'){
+  el('sunMode').value=state.sun;
+  el('sunMode').onchange=e=>{state.sun=sunKey(e.target.value);applyLight()};
+  el('ev').oninput=e=>{state.ev=+e.target.value;el('evValue').textContent=state.ev+' EV';scene.renderer.toneMappingExposure=1.025*2**state.ev;scene.dirty=true};
+  el('blur').oninput=e=>{state.blur=scene.blur=+e.target.value;scene.dirty=true};
+  el('daylight').oninput=e=>{state.time=+e.target.value;el('dayPct').textContent=state.time+'%';applyLight()};el('lamps').onchange=e=>{state.lamps=e.target.checked;applyLight()}}
  let arr=(mode==='Finishes'?FINISHES:CATALOG.filter(a=>a.mode===mode)).filter(a=>(category==='All types'||a.category===category)&&(!query||a.name.toLowerCase().includes(query.toLowerCase())));
  el('catalog').innerHTML=arr.map(a=>'<button class="asset '+(mode==='Finishes'&&currentFinish?.id===a.id?'selected':'')+'" data-asset="'+a.id+'"><div class="thumb" '+(mode==='Finishes'?'':'data-thumb="'+a.id+'"')+'>'+(mode==='Finishes'?finishThumb(a):thumb(a))+'</div><div class="name">'+a.name+'</div><div class="price">'+money(a.price)+(mode==='Finishes'?' / unit':'')+'</div></button>').join('')||'<p class="empty">No items found</p>';
  el('catalog').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(mode==='Finishes'){currentFinish=FINISHES.find(f=>f.id===b.dataset.asset);finishColor=currentFinish.color;tab='item';renderCatalog();renderInspector();previewFinish()}else addItem(b.dataset.asset)});
@@ -262,7 +276,7 @@ function showGraphics(){
 }
 function showHome(){el('modal').innerHTML='<div class="modal-backdrop"><div class="modal"><div class="control-row" style="justify-content:space-between"><h2>District Design</h2><button class="icon-btn" id="closeModal" aria-label="Close">'+icon('close')+'</button></div><p>Riverside Apartment · V0.5</p><div class="section"><h3>Start a new design</h3><p class="muted">Choose a furnished starter room or a completely blank space. Save your current design first if you want to keep it.</p><div class="control-row"><button class="small-btn" id="newStarter">Furnished starter</button><button class="small-btn" id="newBlank">Empty room</button></div></div><div class="section"><h3>Project settings</h3><label class="switch">Demo client brief<input id="clientToggle" type="checkbox" '+(state.client?'checked':'')+'></label></div><div class="modal-actions"><button class="muted-btn" id="export">Export project</button><button class="primary" id="closeDone">Continue designing</button></div></div></div>';
  for(let x of ['closeModal','closeDone'])el(x).onclick=()=>el('modal').innerHTML='';el('clientToggle').onchange=e=>{mutate(()=>{state.client=e.target.checked});};
- function newProject(starter){mutate(()=>{state.items=starter?migrateItems(clone(DEFAULT_ITEMS),true):[includedWindow()];state.finishes={};state.finishCost=0;selected=state.items.find(i=>i.id==='s2')?.id||state.items[0]?.id||null;state.client=false});el('modal').innerHTML='';notify('New project started')}
+ function newProject(starter){mutate(()=>{state.items=starter?migrateItems(clone(DEFAULT_ITEMS),true,true):[includedWindow()];state.finishes={};state.finishCost=0;selected=state.items.find(i=>i.id==='s2')?.id||state.items[0]?.id||null;state.client=false});el('modal').innerHTML='';notify('New project started')}
  el('newStarter').onclick=()=>newProject(true);el('newBlank').onclick=()=>newProject(false);
  el('export').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='district-design-project.json';a.click();URL.revokeObjectURL(url);notify('Project export created')}
 }

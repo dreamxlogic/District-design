@@ -44,3 +44,13 @@ export function updateBounce(light,windows,sun,f,finish){
  light.color.copy(finish).lerp({r:1,g:.87,b:.73},.58);
  light.intensity=f*1.28*Math.min(1,area/3);
 }
+
+// Vectors point toward the sun. The low west light reaches the sofa through
+// the side window while midday keeps the bright patch near the sill.
+export const SUNLIGHT={
+ morning:{position:[-3.1,6.2,-14],color:'#ffe5cb',sky:'#e0efff',power:4.7},
+ noon:{position:[6,12,-9],color:'#fff6eb',sky:'#d9ecff',power:5.6},
+ afternoon:{position:[10.9,5.55,-9.5],color:'#ffe7ce',sky:'#e4efff',power:5.1},
+ golden:{position:[13,4.65,-4.3],color:'#ffcc91',sky:'#e5eaff',power:5.45}
+};
+export const sunKey=k=>Object.hasOwn(SUNLIGHT,k)?k:'afternoon';
