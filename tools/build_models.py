@@ -106,7 +106,7 @@ def cushion(name,pos,dim,mat,rounding=.095,tilt=0,wrinkle=.008,piping=False,n=18
                     a=j*(n+1)+i;f=(grid[a],grid[a+1],grid[a+n+2],grid[a+n+1]);fs.append(f if side==1 else f[::-1])
     o=mesh(name,vs,fs,mat,uv);o.location=pos;o.rotation_euler.x=tilt
     if piping:
-        pts=rounded_loop(dim[0]*.97,dim[1]*.96,min(rounding,dim[0]*.24,dim[1]*.24),0,9)
+        pts=rounded_loop(dim[0]-.002,dim[1]-.002,min(rounding,dim[0]*.24,dim[1]*.24),0,9)
         pipe=cord(name+' welt seam',pts,.0038,mat,True,1);pipe.location=pos;pipe.rotation_euler.x=tilt
     return o
 def throw_blanket(cx):
@@ -147,36 +147,48 @@ def armchair(mat='tint_leather',metal=False):
         block('Solid sculpted armrest',(x,-.006,.665),(.081,.70,.052),frame,.025,rot=.04)
     rod('Front cross rail',(-.40,-.30,.34),(.40,-.30,.34),.031,.031,frame)
     rod('Rear cross rail',(-.40,.29,.33),(.40,.29,.33),.031,.031,frame)
+    rod('Upper back brace',(-.405,.302,.687),(.405,.302,.687),.025,.025,frame)
+    for side in (-1,1):
+        rod('Back stile',(side*.348,.31,.318),(side*.348,.365,.822),.02,.02,frame)
     cushion('Deep seat upholstery',(0,-.025,.43),(.76,.69,.19),mat,.087,tilt=-.06,wrinkle=.013,piping=True,n=22)
-    cushion('Inclined back cushion',(0,.25,.754),(.75,.24,.46),mat,.102,tilt=-.21,wrinkle=.013,n=21)
-    o=cushion('Accent lumbar pillow',(.14,.05,.66),(.34,.16,.28),'sage_fabric',.072,tilt=-.22,wrinkle=.013,n=17);o.rotation_euler.y=-.13
+    cushion('Inclined back cushion',(0,.246,.722),(.74,.232,.48),mat,.102,tilt=-.21,wrinkle=.013,n=21)
+    o=cushion('Accent lumbar pillow',(.115,.028,.639),(.34,.16,.28),'sage_fabric',.072,tilt=-.22,wrinkle=.013,n=17);o.rotation_euler.y=-.13
 def barrel(w=1.02,d=.94,h=.96):
-    # Continuous horseshoe upholstery shell, with a rounded top and lower curved wrap.
-    vs=[];fs=[];uv=[];n=45;m=12
-    for j in range(m+1):
-        b=j/m*2*pi
-        for i in range(n+1):
-            t=-.28*pi+i/n*1.56*pi;ry=.36+.105*cos(b);rx=.405+.105*cos(b)
-            z=.50+.31*sin(b)+.075*sin(t)
-            vs.append((rx*cos(t),ry*sin(t)+.025,z));uv.append((i/n,j/m))
-    for j in range(m):
-        for i in range(n):
-            k=j*(n+1)+i;fs.append((k,k+1,k+n+2,k+n+1))
-    # Caps at the arm tip ends.
-    fs.extend([tuple(j*(n+1) for j in range(m))[::-1],tuple(j*(n+1)+n for j in range(m))])
-    mesh('Continuous curved barrel back and arms',vs,fs,'tint_fabric',uv)
-    cyl('Recessed swivel base',(0,0,.08),.37,.37,.13,'frame_walnut')
-    cushion('Sculpted seat',(0,-.04,.30),(.80,.77,.29),'tint_fabric',.14,n=21)
-    for x in [-.32,.32]:cushion('Upholstered arm tip',(x,-.17,.43),(.26,.43,.44),'tint_fabric',.125,n=15)
-    cushion('Loose back pillow',(0,.22,.64),(.61,.23,.34),'tint_fabric',.115,tilt=-.15,wrinkle=.010,n=19)
+    # Sweep a padded U with elliptical end domes; no intersecting arm caps.
+    vs=[];fs=[];uv=[];n=104;m=36
+    for i in range(n+1):
+        u=min(1,max(0,(i-10)/(n-20)))
+        t=-.196*pi+u*1.392*pi
+        lift=(sin(t)+.58)/1.58
+        top=.674+.264*lift
+        phi=max(0,10-i,i-(n-10))*.049*pi
+        reach=.127*sin(phi)*(-1 if i<10 else 1)
+        for j in range(m):
+            b=j*2*pi/m
+            side=math.copysign(abs(cos(b))**.67,cos(b))
+            high=math.copysign(abs(sin(b))**.67,sin(b))
+            r=.107*side*cos(phi)
+            z=(top+.145)/2+(top-.145)/2*high*cos(phi)
+            vs.append(((.408+r)*cos(t)-reach*sin(t),(.36+r)*sin(t)+reach*cos(t)+.002,z))
+            uv.append((i/n*2.5,j/m))
+    for i in range(n):
+        for j in range(m):
+            k=i*m+j;l=i*m+(j+1)%m
+            fs.append((k,k+m,l+m,l))
+    fs.extend([tuple(range(m)),tuple(n*m+j for j in reversed(range(m)))])
+    mesh('Sculpted continuous shell',vs,fs,'tint_fabric',uv)
+    cyl('Recessed swivel base',(0,0,.081),.35,.36,.162,'frame_walnut')
+    cushion('Soft upholstered deck',(0,-.037,.229),(.79,.77,.19),'tint_fabric',.093,n=22)
+    cushion('Sculpted seat',(0,-.094,.391),(.678,.674,.184),'tint_fabric',.091,n=30,piping=True)
+    cushion('Loose back pillow',(0,.166,.654),(.577,.178,.384),'tint_fabric',.088,tilt=-.16,wrinkle=.014,n=26)
 def table():
     cyl('Rounded walnut tabletop',(0,0,.356),.675,.675,.128,'tint_wood',72)
-    cyl('Inset pedestal',(0,0,.126),.445,.485,.25,'tint_wood',64)
+    cyl('Inset pedestal',(0,0,.151),.481,.446,.302,'tint_wood',64)
     cyl('Soft bottom edge',(0,0,.029),.48,.48,.045,'tint_wood',64)
     # Fine fluting gives the pedestal shadowed cabinetmaking detail.
     for i in range(64):
-        a=i*2*pi/64;r=.463
-        rod('Reeded pedestal detail',(r*cos(a),r*sin(a),.032),(.445*cos(a),.445*sin(a),.24),.006,.006,'tint_wood',6)
+        a=i*2*pi/64;r=.478
+        rod('Reeded pedestal detail',(r*cos(a),r*sin(a),.032),(.448*cos(a),.448*sin(a),.295),.008,.008,'tint_wood',6)
 def sideboard():
     block('Cabinet case',(0,0,.42),(1.87,.46,.62),'tint_wood',.025)
     block('Shadow plinth',(0,0,.065),(1.73,.38,.13),'frame_walnut',.018)
@@ -184,8 +196,8 @@ def sideboard():
         x=(j-1)*.62;block('Inset door',(x,-.239,.424),(.607,.042,.56),'tint_wood',.008)
         for k in range(16):
             xp=x+(k-7.5)*.035;block('Solid oak fluting',(xp,-.265,.424),(.022,.027,.54),'tint_wood',.011)
-        block('Recessed brass pull',(x,-.288,.613),(.12,.015,.026),'tint_metal',.009)
-    block('Solid polished top',(0,0,.765),(1.90,.49,.05),'tint_wood',.018)
+        block('Recessed brass pull',(x,-.282,.613),(.12,.015,.026),'tint_metal',.009)
+    block('Solid polished top',(0,0,.758),(1.90,.49,.064),'tint_wood',.018)
 def rug():
     cushion('Woven wool body',(0,0,.012),(2.95,2.14,.024),'tint_rug',.010,wrinkle=.0008,n=24)
     for y in [-1.063,1.063]:

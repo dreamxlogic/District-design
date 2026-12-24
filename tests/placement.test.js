@@ -188,3 +188,10 @@ test('shelf books sit on top of shelves and stacked volumes touch',()=>{
  const stack=makeAsset(BY_ID.books).children[0].children;
  for(let i=1;i<3;i++)assert.ok(Math.abs(stack[i].position.y-stack[i-1].position.y-.043)<.0001);
 });
+test('pillow positions respect the integrated scatter pillows and narrow barrel seat',()=>{
+ for(const [id,min] of [['sonoma',.025],['aline',.295],['rivermere',.208],['orwell',.208],['vale',.075]]){
+  const seat=item(id,0,0),p=M.mountSurface(item('scatter',0,0),seat,.85,-.6,true);
+  assert.ok(p&&p.supportV>=min,id);
+  if(id==='vale')assert.ok(Math.abs(p.supportU)<=.038);
+ }
+});

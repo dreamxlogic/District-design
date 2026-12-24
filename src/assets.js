@@ -41,7 +41,7 @@ const assets=[
  ['sconce','Lighting','Wall lights','Halo Wall Sconce',195,'sconce','brass',.32,.24,.42],
  ['pillar','Lighting','Floor lamps','Pillar Floor Lamp',270,'floorlamp','black',.46,.46,1.76],
  ['havenplant','Decor','Plants','Haven Potted Plant',180,'ficus','moss',.88,.88,1.12],
- ['olive','Decor','Plants','Olive Tree',195,'tree','moss',.82,.82,2.2],
+ ['olive','Decor','Plants','Olive Tree',195,'tree','moss',1.56,1.5,2.2],
  ['ficus','Decor','Plants','Fiddle Leaf Fig',160,'ficus','moss',.72,.77,1.78],
  ['palm','Decor','Plants','Palm',220,'palm','moss',.91,.91,2.1],
  ['wool','Decor','Rugs','Woven Wool Rug',475,'rug','cream',2.95,2.14,.035],

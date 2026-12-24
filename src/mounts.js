@@ -112,6 +112,14 @@ export function mountSurface(item,parent,x,z,snap=false){
    if(seatHalf<0)return null;
    u=fit(u,-seatHalf,seatHalf,snap,GRID/2);
    if(p.type==='bed')v=fit(v,-p.d*.16,p.d*.28,snap,GRID/2);
+   else if(p.id==='sonoma'){
+    // Integrated cushion pairs occupy the two outer seats. The throw rests
+    // on the left chaise, so mounted pillows sit above it via meshContactY.
+    const middle=Math.abs(u)<.18;
+    v=fit(v,middle?-.267:.025,u<-.57?.52:.105,snap,GRID/2);
+   }else if(p.id==='aline')v=fit(v,.295,.333,snap,GRID/2);
+   else if(['rivermere','orwell'].includes(p.id))v=fit(v,.208,.232,snap,GRID/2);
+   else if(p.id==='vale'){u=fit(u,-.038,.038,snap);v=fit(v,.075,.195,snap,GRID/2)}
    else if(p.type==='sectional')v=fit(v,-p.d*.19,-p.d*.015,snap,GRID/2);
    else v=fit(v,p.d*.04,Math.max(p.d*.04,p.d*.28-ez*.25),snap,GRID/2);
    item={...item,rotation:parent.rotation||0};

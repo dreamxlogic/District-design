@@ -21,7 +21,7 @@ export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=512');
+      const response=await fetch(base+'models/'+file+'?v=514');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));
@@ -73,6 +73,11 @@ function roleMaterial(role,color,original,a){
 // Fit the mesh to the existing physical collision envelope and floor datum.
 // All state (color, position, mounting, rotation) is still stored on the entity.
 export function normalizeHero(root,a){
+  // The scan runs down Z. Align its long axis before fitting it, otherwise
+  // both the timber joinery and stone grain are stretched sideways.
+  if(a.id==='caspian'){
+    const pivot=new THREE.Group();pivot.add(root);root.rotation.y+=Math.PI/2;root=pivot;
+  }
   root.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(root,true);
   const d=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3());
