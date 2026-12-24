@@ -2,7 +2,7 @@ import {SUNLIGHT,sunKey} from './daylight.js';
 import {updateBounce} from './daylight.js';
 import { CameraRig } from './cameraRig.js';
 import * as THREE from 'three';
-import { meshContactY } from './meshContact.js';
+import { meshContactY,settlePillow } from './meshContact.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { createDaylightEnvironment, makeCityExterior, loadPhotographicEnvironment } from './environment.js';
 import { QUALITY_PROFILES,validQuality,ContactOcclusion,photoSize } from './quality.js';
@@ -315,6 +315,7 @@ export class StudioScene {
  }
  this.relight(items);
  for(const i of items.filter(q=>q.supportId)){const obj=this.objects.get(i.id);if(obj){obj.position.y=meshContactY(i,items,this.objects);this.placeEmitter(i.id);this.updateContact(i,items)}}
+ for(const i of items)if(i.asset==='scatter')settlePillow(i,items,this.objects);
  this.rebuildWalls(items);this.applyWallVisibility();
  if(this.selectedId)this.select(this.selectedId);
  }

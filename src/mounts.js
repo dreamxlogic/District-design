@@ -17,6 +17,8 @@ export const isSupport=a=>isTable(a)||isSeat(a);
 export const canSupport=(parent,child)=>child?.type==='pillow'?isSeat(parent):isTable(parent)&&isSurfaceAsset(child);
 export function supportHeight(parent,child){
  if(child?.type!=='pillow')return parent.h;
+ if(parent.id==='atelier')return .395;
+ if(parent.id==='loft')return .556;
  if(parent.type==='bed')return parent.h*.56;
  return parent.h*({sectional:.575,sofa:.55,curvedsofa:.54,lounge:.51,wovenchair:.51,metalchair:.51,barrel:.52,tubchair:.52}[parent.type]||.53);
 }
@@ -118,6 +120,8 @@ export function mountSurface(item,parent,x,z,snap=false){
     const middle=Math.abs(u)<.18;
     v=fit(v,middle?-.267:.025,u<-.57?.52:.105,snap,GRID/2);
    }else if(p.id==='aline')v=fit(v,.295,.333,snap,GRID/2);
+   else if(p.id==='atelier'){u=fit(u,-.018,.018,snap);v=fit(v,.165,.208,snap,GRID/2)}
+   else if(p.id==='loft'){u=fit(u,-.66,.66,snap,GRID/2);v=fit(v,.182,.258,snap,GRID/2)}
    else if(['rivermere','orwell'].includes(p.id))v=fit(v,.208,.232,snap,GRID/2);
    else if(p.id==='vale'){u=fit(u,-.038,.038,snap);v=fit(v,.075,.195,snap,GRID/2)}
    else if(p.type==='sectional')v=fit(v,-p.d*.19,-p.d*.015,snap,GRID/2);

@@ -58,6 +58,9 @@ const assets=[
  ['curtain','Decor','Curtains','Linen Drapes',380,'curtain','linen',1.08,.19,2.65],
  ['sheer','Decor','Curtains','Full Height Sheer',460,'curtain','linen',.64,.19,3.12],
  ['cedar','Furnish','Tables','Cedar Sculptural Table',640,'sculpturaltable','oak',1.24,.73,.42],
+ ['atelier','Furnish','Chairs','Atelier Swivel Lounge',1580,'lounge','walnut',.91,1.07,1.05],
+ ['loft','Furnish','Sofas','Belmont Roll Arm Sofa',2850,'sofa','walnut',2.73,.925,1.118],
+ ['botanic','Decor','Accessories','Haworthia Planter',55,'vase','linen',.168,.185,.268],
  ['boucle','Furnish','Chairs','Alba Bouclé Lounge',1190,'tubchair','cream',1.14,1.0,.92],
 ].map(([id,mode,category,name,price,type,color,w,d,h])=>({id,mode,category,name,price,type,color:colors[color]||color,w,d,h}));
 export const CATALOG=assets;

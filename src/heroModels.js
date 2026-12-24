@@ -8,7 +8,7 @@ export { surfaceMaterial,onTextureReady };
 
 // Original Blender-authored meshes. The procedural catalog remains available
 // as a fast placeholder and as fallback for a failed asset download.
-export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive','caspian','ceramic','havenplant','scatter']);
+export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive','caspian','ceramic','havenplant','scatter','atelier','loft','botanic']);
 const models = new Map(), pending = new Map(), listeners = new Set();
 const scanMaterials=new Map();
 const base = import.meta.env?.BASE_URL || './';
