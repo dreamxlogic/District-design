@@ -57,7 +57,7 @@ function roleMaterial(role,color,original,a){
     case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
     case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.42,Math.PI/2);
     case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.36,Math.PI/2);
-    case 'tint_rug':return surfaceMaterial(color,'wool',1.45,1.45,1.1);
+    case 'tint_rug':return surfaceMaterial(color,'wool',a.w*.58,a.d*.58,.84);
     case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',detailed?1:1.2,detailed?1:1.2,1.05);
     case 'sage_fabric':return surfaceMaterial('#81845f','linen',detailed?1:2.5,detailed?1:2.5,.70);
     case 'oat_fabric':return surfaceMaterial('#c7b293','linen',detailed?1:2.5,detailed?1:2.5,.70);

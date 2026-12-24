@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const QUALITY_PROFILES=Object.freeze({
  performance:{label:'Performance',pixelRatio:1,shadow:1024,occlusion:false,description:'Lower graphics load for smoother placement.'},
  high:{label:'High',pixelRatio:1.5,shadow:2048,occlusion:true,description:'Photographic materials, local contact shading and daylight.'},
- ultra:{label:'Ultra',pixelRatio:1.8,shadow:3072,occlusion:true,description:'Finer soft shadows, denser contact shading and material details.'},
+ ultra:{label:'Ultra',pixelRatio:1.8,shadow:3072,occlusion:true,description:'Soft sunlight, floor reflections and fine contact shadows.'},
 });
 export function validQuality(value){return Object.hasOwn(QUALITY_PROFILES,value)?value:'high'}
 // Require GPU capabilities and a recoverable separate context before heavy
@@ -100,6 +100,12 @@ const compositeFragment=depthCommon+`
      vec3 pos=positionAt(vUv);
      float z=pos.z;
      vec3 world=(viewToRoom*vec4(pos,1.)).xyz;
+     // Approximate loss of hemispherical visibility near room intersections.
+     vec3 edges=max(vec3(0.),vec3(4.42-abs(world.x),min(world.y,3.4-world.y),world.z+3.42));
+     float second=max(min(edges.x,edges.y),min(max(edges.x,edges.y),edges.z));
+     if(world.z>=-3.51&&world.z<=3.5&&abs(world.x)<4.54&&world.y<3.42&&orthographic<.5){
+       color*=1.-.25*exp(-4.*second)-.13*exp(-23.*second);
+     }
      if(world.y>=-.002 && world.y<.046){
        if(abs(world.y-.001)<.0015 && orthographic<.5 && sampleCount>20.)color=floorReflection(pos,color);
        color*=groundShade(world);

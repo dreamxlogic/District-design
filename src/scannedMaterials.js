@@ -27,6 +27,23 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
     for(let i=0;i<p.length;i+=4)for(let c=0;c<3;c++)p[i+c]=Math.max(0,Math.min(255,center+(p[i+c]-center)*gain));
     ctx.putImageData(img,0,0);
    }
+   // Blend broad yarn ridges into the scanned wool. Each repeat contains
+   // 112 cords, with a staggered loop crossing at each binding point.
+   if(kind==='wool'&&channel!=='rough'){
+    const img=ctx.getImageData(0,0,size,size),p=img.data;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+     const i=(x+y*size)*4,v=y*2*Math.PI/size,u=x*2*Math.PI/size;
+     const cross=Math.cos(v*48+Math.sin(u*56)*1.5);
+     const angle=u*112+.19*cross+.18*Math.sin(v*6);
+     if(channel==='normal'){
+      p[i]+=39*Math.sin(angle);p[i+1]+=12*cross;
+     }else{
+      const gain=.976+.10*Math.cos(angle)+.033*cross;
+      for(let c=0;c<3;c++)p[i+c]*=gain;
+     }
+    }
+    ctx.putImageData(img,0,0);
+   }
    record.texture.needsUpdate=true;
    for(const t of record.copies)t.needsUpdate=true;
    loaded.dispose();for(const fn of listeners)fn();
