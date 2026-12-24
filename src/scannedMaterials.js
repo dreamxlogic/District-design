@@ -11,15 +11,29 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
  if(variants.has(key))return variants.get(key);
  if(!sources.has(name)){
   const record={texture:null,copies:[]};
-  // Use the browser's decoded image as the shared source. Do not upload a
-  // 1px placeholder and then replace its dimensions in a GPU texture.
-  record.texture=loader.load(BASE+'scans/'+name+'.webp?v=04',loaded=>{
-   for(const t of record.copies){t.image=loaded.image;t.needsUpdate=true}
-   for(const fn of listeners)fn();
+  // Fixed-size neutral canvas avoids uploading an empty texture or changing
+  // GPU allocations mid-frame. All variations share its decoded source.
+  const size=channel==='rough'?512:['wood','wool','floor'].includes(kind)?1024:768;
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=channel==='normal'?'#8080ff':channel==='rough'?'#d6d6d6':'#eaeaea';ctx.fillRect(0,0,size,size);
+  record.texture=new THREE.CanvasTexture(canvas);
+  loader.load(BASE+'scans/'+name+'.webp?v=04',loaded=>{
+   ctx.drawImage(loaded.image,0,0,size,size);
+   // Preserve the measured weave, but improve its low-contrast albedo for
+   // high-DPI displays. All roughness and normal detail remains scan-derived.
+   if(channel==='base'&&['linen','floor','wood'].includes(kind)){
+    const img=ctx.getImageData(0,0,size,size),p=img.data;
+    const center=kind==='linen'?224:kind==='floor'?210:221,gain=kind==='linen'?4.0:1.28;
+    for(let i=0;i<p.length;i+=4)for(let c=0;c<3;c++)p[i+c]=Math.max(0,Math.min(255,center+(p[i+c]-center)*gain));
+    ctx.putImageData(img,0,0);
+   }
+   record.texture.needsUpdate=true;
+   for(const t of record.copies)t.needsUpdate=true;
+   loaded.dispose();for(const fn of listeners)fn();
   },undefined,error=>console.warn('Texture unavailable',name,error));
   record.texture.colorSpace=channel==='base'?THREE.SRGBColorSpace:THREE.NoColorSpace;
   record.texture.wrapS=record.texture.wrapT=THREE.RepeatWrapping;
-  record.texture.anisotropy=4;
+  record.texture.anisotropy=8;
   sources.set(name,record);
  }
  const record=sources.get(name),t=record.texture.clone();
@@ -33,8 +47,8 @@ export function surfaceMaterial(color,kind='linen',rx=2,ry=2,normalStrength=.45,
  const textile=['linen','wool','knit'].includes(kind);
  const options={color,roughness:1,metalness:0,map:scannedTexture(kind,'base',rx,ry,rotation),
    roughnessMap:scannedTexture(kind,'rough',rx,ry,rotation),normalMap:scannedTexture(kind,'normal',rx,ry,rotation),
-   normalScale:new THREE.Vector2(normalStrength,normalStrength)};
- if(textile){options.sheen=.42;options.sheenColor=new THREE.Color(color).multiplyScalar(.62);options.sheenRoughness=.89}
+   normalScale:new THREE.Vector2(normalStrength*(kind==='linen'?1.55:1),normalStrength*(kind==='linen'?1.55:1))};
+ if(textile){options.sheen=.62;options.sheenColor=new THREE.Color(color).multiplyScalar(.68);options.sheenRoughness=.83}
  if(kind==='leather'){options.clearcoat=.14;options.clearcoatRoughness=.43}
  if(kind==='wood'||kind==='floor'){options.clearcoat=.14;options.clearcoatRoughness=.48}
  if(kind==='stone'){options.clearcoat=.06;options.clearcoatRoughness=.68}

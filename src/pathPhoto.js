@@ -44,14 +44,9 @@ export async function renderPathPhoto(studio,canvasHost,onProgress,signal){
   }else if(o.isMesh)meshFrom(o,o.matrixWorld);
   else if(o.isDirectionalLight){
    const light=o.clone();light.position.copy(o.getWorldPosition(new THREE.Vector3()));light.target.position.copy(o.target.getWorldPosition(new THREE.Vector3()));scene.add(light,light.target);
-  }else if(o.isPointLight&&o.intensity>0){const light=o.clone();light.position.copy(o.getWorldPosition(new THREE.Vector3()));scene.add(light)}
+  }else if(o.isRectAreaLight&&o.intensity>0){const light=o.clone();light.position.copy(o.getWorldPosition(new THREE.Vector3()));light.quaternion.copy(o.getWorldQuaternion(new THREE.Quaternion()));scene.add(light)}
+  else if(o.isPointLight&&o.intensity>0){const light=o.clone();light.position.copy(o.getWorldPosition(new THREE.Vector3()));scene.add(light)}
  });
- // Broad window illumination provides a soft physical source, in addition to
- // the direct sun and photographic environment. Interior bounce is ray traced.
- if(studio.cameraMode==='walk'){
-  const window=studio.itemData.find(i=>i.wall==='back'&&i.asset==='panoramic');
-  if(window){const area=new THREE.RectAreaLight('#e0efff',Math.max(.4,studio.daylight/100*2.3),3.4,2.7);area.position.set(window.x,window.y+1.5,-3.64);area.lookAt(window.x,window.y+1.5,0);scene.add(area)}
- }
  const camera=studio.camera.clone();camera.updateMatrixWorld(true);
  const maxEdge=window.matchMedia('(pointer: coarse)').matches?640:880;
  const dimensions=photoSize(studio.container.clientWidth,studio.container.clientHeight,maxEdge);

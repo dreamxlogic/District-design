@@ -11,7 +11,7 @@ export function cameraZoom(camera,factor,mode){
 export class CameraRig {
  constructor(camera,mode,height,onChange){
   this.camera=camera;this.mode=mode;this.height=height;this.onChange=onChange;
-  this.target=new THREE.Vector3(mode==='walk'?-.04:0,mode==='walk'?.97:.10,mode==='walk'?-1.32:0);
+  this.target=new THREE.Vector3(mode==='walk'?.48:0,mode==='walk'?.78:.10,mode==='walk'?-1.32:0);
   this.enabled=true;this.minZoom=.65;this.maxZoom=mode==='walk'?4.6:6;
  }
  update(){this.bound();this.camera.lookAt(this.target);this.camera.updateMatrixWorld(true);this.onChange?.()}

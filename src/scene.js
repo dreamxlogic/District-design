@@ -1,5 +1,6 @@
 import { CameraRig } from './cameraRig.js';
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { createDaylightEnvironment, makeCityExterior, loadPhotographicEnvironment } from './environment.js';
 import { QUALITY_PROFILES,validQuality,ContactOcclusion,photoSize } from './quality.js';
 import { BY_ID, mat, finishTexture } from './assets.js';
@@ -9,7 +10,7 @@ import { ROOM as SIZE, GRID, movePlacement, obstruction, fitRoom } from './place
 import { WALLS,WALL_THICKNESS,wallPanels,isOpening,isWallMount,isSurfaceAsset,canSupport,supportHeight,renderY,wallLocal,nearestWall,mountWall,mountSurface,followSurface,surfaceLocal,detachSurface } from './mounts.js';
 function geometry(w,h,d){return new THREE.BoxGeometry(w,h,d)}
 function box(group,w,h,d,material,x,y,z){const m=new THREE.Mesh(geometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
-function setShadows(obj){obj.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;}})}
+function setShadows(obj){obj.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];const solid=mats.some(m=>m&&!m.transparent);o.castShadow=solid;o.receiveShadow=solid;}})}
 function cloneFinish(finish,color,repeatX,repeatY){
  if(finish.pattern==='paint')return surfaceMaterial(color,'plaster',repeatX,repeatY,.10);
  if(finish.pattern==='wood')return surfaceMaterial(color,'floor',repeatX,repeatY,.65);
@@ -26,8 +27,9 @@ export class StudioScene {
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
  this.ambient=new THREE.HemisphereLight('#fff4e1','#b7c0b7',2.2);this.scene.add(this.ambient);
- this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(6.4,6.0,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.012;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.5;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
+ this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(6.4,6.0,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  this.fill=new THREE.DirectionalLight('#f3e8d7',1.05);this.fill.position.set(-4,6,7); this.scene.add(this.fill);
+ RectAreaLightUniformsLib.init();this.windowLights=new Map();
  this.warmLight=new THREE.PointLight('#ffd39a',9,7,2);this.warmLight.position.set(-3.0,1.9,-1.5);this.scene.add(this.warmLight);this.fixtureLights=new Map();this.lampsOn=true;
  this.outside=makeCityExterior(this.scene);this.daylight=90;this.photoSky=null;this.photographicLight=false;
  const photographs=loadPhotographicEnvironment();
@@ -142,7 +144,7 @@ export class StudioScene {
  renderFrame(){
   this.renderer.shadowMap.needsUpdate=!!this.shadowDirty;this.shadowDirty=false;
   if(this.ao){
-   try{this.ao.render(this.scene,this.camera);return}catch(error){
+   try{this.ao.render(this.scene,this.camera,this.quality==='ultra');return}catch(error){
     console.warn('Contact shading disabled',error);this.ao.dispose();this.ao=null;this.aoAvailable=false;this.renderer.setRenderTarget(null);this.renderer.shadowMap.needsUpdate=true;
    }
   }
@@ -175,7 +177,7 @@ export class StudioScene {
  if(mode==='overhead'){camera.position.set(0,14,.001);camera.up.set(0,0,-1)}
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
- }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(1.28,1.58,3.14)}
+ }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(.82,1.47,3.14)}
  this.camera=camera;this.controls=new CameraRig(camera,mode,()=>this.container.clientHeight,()=>{this.dirty=true});this.controls.update();this.resize();
  this.applyWallVisibility();this.outside.visible=mode==='walk';this.ceiling.visible=mode==='walk';this.applyBackdrop();
  if(!initial)this.handlers.onCamera?.(mode)
@@ -194,11 +196,12 @@ export class StudioScene {
  }
  setTime(value,lamps=true){
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
-  this.sun.intensity=.06+f*3.4;this.ambient.intensity=.20+f*.24;this.fill.intensity=.12+f*.24;
-  this.scene.environmentIntensity=this.photographicLight?.18+f*.58:.22+f*.45;
+  this.sun.intensity=.06+f*3.8;this.ambient.intensity=.11+f*.15;this.fill.intensity=.08+f*.12;
+  this.scene.environmentIntensity=this.photographicLight?.12+f*.39:.16+f*.34;
   this.lampsOn=lamps;this.warmLight.intensity=0;
   for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;
-  this.applyBackdrop();this.renderer.toneMappingExposure=.98;this.dirty=true
+  for(const light of this.windowLights.values())light.intensity=.05+f*2.1;
+  this.applyBackdrop();this.renderer.toneMappingExposure=1.04;this.dirty=true
  }
  setItems(items){this.shadowDirty=true;
  this.dirty=true;this.itemData=items;
@@ -211,6 +214,15 @@ export class StudioScene {
   let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?5:a.type==='pendant'?12:a.type==='tablelamp'?3.6:6;this.scene.add(light);this.fixtureLights.set(item.id,light)}
   light.position.set(item.x+(a.type==='arclamp'?.8*Math.cos(item.rotation||0):0),renderY(item,items)+(a.type==='pendant'?.19:a.h*.77),item.z-(a.type==='arclamp'?.8*Math.sin(item.rotation||0):0));
  }}
+ // Every installed opening becomes its own broad, directional daylight source.
+ const windows=items.filter(i=>i.wall&&(BY_ID[i.asset].type==='window'||i.asset==='frenchdoor'));
+ for(const [id,l] of this.windowLights)if(!windows.some(i=>i.id===id)){this.scene.remove(l);this.windowLights.delete(id)}
+ for(const i of windows){const a=BY_ID[i.asset];let l=this.windowLights.get(i.id);
+  if(!l){l=new THREE.RectAreaLight('#e4efff',.05+this.daylight/100*2.1);this.windowLights.set(i.id,l);this.scene.add(l)}
+  l.width=Math.max(.1,a.w-.12);l.height=Math.max(.1,a.h-.12);
+  const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
+  l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
+ }
  this.rebuildWalls(items);this.applyWallVisibility();
  if(this.selectedId)this.select(this.selectedId);
  }
@@ -303,7 +315,7 @@ export class StudioScene {
  }else next=movePlacement(item,p.x+this.drag.ox,p.z+this.drag.oz,this.itemData,this.snap,this.allowOverlap);
  this.drag.current=next;this.shadowDirty=true;
  const previewItems=this.itemData.map(i=>i.id===next.id?next:i.supportId===next.id?followSurface(i,next):i);
- for(const q of previewItems){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems)}
+ for(const q of previewItems){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);const l=this.fixtureLights.get(q.id),a=BY_ID[q.asset];if(l)l.position.set(q.x+(a.type==='arclamp'?.8*Math.cos(q.rotation||0):0),renderY(q,previewItems)+(a.type==='pendant'?.19:a.h*.77),q.z-(a.type==='arclamp'?.8*Math.sin(q.rotation||0):0));}
  if(isOpening(a))this.rebuildWalls(this.itemData.map(i=>i.id===next.id?next:i));
  if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
  }

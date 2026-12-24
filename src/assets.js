@@ -55,7 +55,7 @@ const assets=[
  ['scatter','Decor','Accessories','Tailored Linen Pillow',85,'pillow','moss',.49,.22,.445],
  ['books','Decor','Accessories','Table Books',65,'books','cream',.4,.28,.14],
  ['curtain','Decor','Curtains','Linen Drapes',380,'curtain','linen',1.08,.19,2.65],
- ['sheer','Decor','Curtains','Full Height Sheer',460,'curtain','white',.64,.19,3.12],
+ ['sheer','Decor','Curtains','Full Height Sheer',460,'curtain','linen',.64,.19,3.12],
  ['cedar','Furnish','Tables','Cedar Sculptural Table',640,'sculpturaltable','oak',1.24,.73,.42],
  ['boucle','Furnish','Chairs','Alba Bouclé Lounge',1190,'tubchair','cream',1.14,1.0,.92],
 ].map(([id,mode,category,name,price,type,color,w,d,h])=>({id,mode,category,name,price,type,color:colors[color]||color,w,d,h}));
@@ -338,14 +338,25 @@ export function makeAsset(a,colour=a.color){
  case 'pillow':pillow(g,w,h,d,upholstery,0,h/2,0);break;
  case 'books':for(let i=0;i<3;i++){let o=b(g,w-i*.025,.04,d-i*.025,mat(['#d8cdb9','#766b5a','#b1bca3'][i]),0,i*.043+.02,0,.005);o.rotation.y=i*.06}break;
  case 'curtain':{
- const vertices=[],indices=[],uvs=[],nx=100,ny=32;
+ const vertices=[],indices=[],uvs=[],nx=152,ny=90;
+ const folds=a.id==='sheer'?5.6:7.3;
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const u=i/nx,v=j/ny,fold=Math.sin(u*Math.PI*13),hem=Math.sin(u*Math.PI*13+.65)*.012;
-  vertices.push((u-.5)*w,h*v+hem*(1-v),.047*fold*(.92+.08*v)+.017*Math.cos(v*Math.PI*2));uvs.push(u,v);
+  const u=i/nx,v=j/ny,theta=u*Math.PI*folds*2+.15*Math.sin(v*5+u*4);
+  // Gathered header relaxes under gravity, with varying pleat widths and
+  // folds that become broader near the heavier sewn hem.
+  const fold=Math.sin(theta)+.21*Math.sin(theta*2+.7)+.09*Math.sin(theta*3-v*2);
+  const hem=Math.sin(theta+.65)*.011,amp=.056*(.89+.20*Math.sin(v*2.6)+.13*(1-v));
+  const x=(u-.5)*w*(1+.025*(1-v))+.005*Math.sin(v*6+u*11)*(1-v);
+  const y=h*v+hem*(1-v)**4;
+  const z=amp*fold+.013*Math.sin(v*Math.PI*2+u*3)+.003*Math.sin(u*80+v*6)*Math.exp(-13*(1-v));
+  vertices.push(x,y,z);uvs.push(u*w/.28,v*h/.28);
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i;indices.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)}
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();const drape=upholstery.clone();drape.side=THREE.DoubleSide;mesh(g,geo,drape);
- rod(g,[-w/2-.07,h,.005],[w/2+.07,h,.005],.017,mat('#9c886e','metal'));
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const drape=typeof window!=='undefined'?photographicMaterial(colour,'linen',1,1,.60).clone():upholstery.clone();drape.side=THREE.DoubleSide;mesh(g,geo,drape);
+ const stitch=mat(new THREE.Color(colour).multiplyScalar(.86).getStyle(),'fabric');
+ for(let edge of [0,nx]){let pts=[];for(let j=0;j<=ny;j++){const k=(j*(nx+1)+edge)*3;pts.push(new THREE.Vector3(...vertices.slice(k,k+3)))}mesh(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),ny,.0029,5,false),stitch)}
+ rod(g,[-w/2-.06,h,.005],[w/2+.06,h,.005],.012,mat('#9c886e','metal'));
  break}
 
  }

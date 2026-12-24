@@ -116,3 +116,9 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Pillow attachment uses seat height and local coordinates, separate from tabletop accessories. Rugs provide a physical render height for furniture and attached decor.
 - Floor placeholders and detailed models share physical envelopes. Existing saved projects are preserved.
 - Rebuild original upholstery using `blender -b -t 8 -P tools/build_soft_furnishings.py`.
+
+## 0.5 alpha 3 — spatial lighting and fabric
+- Dual-scale, depth-aware ambient occlusion with half-resolution sampling and bilateral reconstruction. Enabled in High and Ultra; Performance remains a lighter option.
+- Every installed window acts as a broad daylight source with separate directional sunlight/shadowing; fixture positions track manipulation.
+- Fixed-size scanned texture support, visible textile weave, individually draped curtain geometry and revised walkthrough composition.
+- The optional ray-traced still renderer uses the same window sources. Interactive raster lighting is not a full multi-bounce cloth/lighting simulation.

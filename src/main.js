@@ -153,7 +153,21 @@ function nudge(dx,dz){
  moveItem(i.id,i.x+Math.sign(dx)*step,i.z+Math.sign(dz)*step)
 }
 function duplicate(){let i=state.items.find(j=>j.id===selected);if(!i)return;let j=newItem(BY_ID[i.asset]);if(!j){notify('No available space');return}j.color=i.color;mutate(()=>{state.items.push(j);selected=j.id});notify('Item duplicated')}
-function remove(){if(!selected)return;const id=selected;mutate(()=>{state.items=state.items.filter(i=>i.id!==id);state.items=state.items.map(i=>i.supportId===id?fitRoom(detachSurface(i),false):i);selected=null});notify('Item removed')}
+function remove(){
+ if(!selected)return;
+ const id=selected,remaining=state.items.filter(i=>i.id!==id&&i.supportId!==id);
+ const children=state.items.filter(i=>i.supportId===id);
+ for(const child of children){
+  const bare=detachSurface(child),candidates=[fitRoom(bare,state.snap)];
+  const step=state.snap?GRID:.22;
+  for(let r=step;r<=3.6;r+=step)for(let j=0;j<16;j++){const t=j*Math.PI/8;candidates.push(fitRoom({...bare,x:bare.x+r*Math.cos(t),z:bare.z+r*Math.sin(t)},state.snap))}
+  const q=candidates.find(i=>!obstruction(i,remaining,state.overlap));
+  if(!q){notify('Move the attached decor before removing this item.');return}
+  remaining.push(q);
+ }
+ mutate(()=>{state.items=remaining;selected=null});
+ notify(children.length?'Item removed; attached decor placed safely on the floor':'Item removed');
+}
 function changeWall(i,wall){
  const q=mountWall(i,wall,i.along,i.y,state.snap);
  if(q&&!cannotPlace(q)){commitPlacement(i.id,q);return}
