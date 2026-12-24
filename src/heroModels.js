@@ -1,24 +1,29 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeAsset } from './assets.js';
+import { surfaceMaterial,onTextureReady } from './scannedMaterials.js';
+export { surfaceMaterial,onTextureReady };
 
 // Original Blender-authored meshes. The procedural catalog remains available
 // as a fast placeholder and as fallback for a failed asset download.
-export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive']);
-const models = new Map(), pending = new Map(), listeners = new Set(), textureListeners = new Set();
-const textures = new Map(), materials = new Map();
+export const HERO_IDS = new Set(['sonoma','aline','linden','rivermere','orwell','vale','archer','bento','wool','woolgrand','olive','caspian','ceramic','havenplant']);
+const models = new Map(), pending = new Map(), listeners = new Set();
+const scanMaterials=new Map();
 const base = import.meta.env?.BASE_URL || './';
 const gltf = new GLTFLoader();
-const textureLoader = new THREE.TextureLoader();
+
 export function onHeroReady(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
-export function onTextureReady(fn){textureListeners.add(fn);return ()=>textureListeners.delete(fn)}
-export function heroFile(id){return id==='woolgrand'?'wool':id}
+export function heroFile(id){return id==='woolgrand'?'wool':id==='linden'?'linden_scan':id}
+export function heroParts(id){return id==='havenplant'?['havenplant.glb.gz.part0','havenplant.glb.gz.part1']:[heroFile(id)+'.glb.gz']}
 export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
-    const response=await fetch(base+'models/'+heroFile(id)+'.glb.gz?v=031');
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    let data=await response.arrayBuffer();
+    const chunks=await Promise.all(heroParts(id).map(async file=>{
+      const response=await fetch(base+'models/'+file+'?v=04');
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      return response.arrayBuffer();
+    }));
+    let data=await new Blob(chunks).arrayBuffer();
     if(new Uint8Array(data)[0]===31){
       const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
       data=await new Response(stream).arrayBuffer();
@@ -30,31 +35,28 @@ export function requestHero(id){
   pending.set(id,task);
 }
 export function heroLoaded(id){return models.has(id)}
-function tex(name,normal,repeatX,repeatY,rotation=0){
-  const key=[name,normal,repeatX,repeatY,rotation].join('_');
-  if(!textures.has(key)){
-    let t=textureLoader.load(base+'materials/'+name+'-'+(normal?'normal':'base')+'.jpg?v=031',()=>{for(const fn of textureListeners)fn()},undefined,()=>{});
-    t.colorSpace=normal?THREE.NoColorSpace:THREE.SRGBColorSpace;
-    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.rotation=rotation;t.center.set(.5,.5);t.anisotropy=4;textures.set(key,t);
-  }return textures.get(key);
-}
-// Shared, color-neutral physically based textures; presets only tint base color.
-export function surfaceMaterial(color,kind='linen',rx=2,ry=2,normalStrength=.45,rotation=0){
-  const key=[color,kind,rx,ry,normalStrength,rotation].join('|');if(materials.has(key))return materials.get(key);
-  const roughness={leather:.53,wood:.51,wool:.96,linen:.90,knit:.91,stone:.84}[kind]??.75;
-  const m=new THREE.MeshStandardMaterial({color,roughness,map:tex(kind,false,rx,ry,rotation),normalMap:tex(kind,true,rx,ry,rotation),normalScale:new THREE.Vector2(normalStrength,normalStrength)});
-  materials.set(key,m);return m;
-}
-function roleMaterial(role,color,original){
+function roleMaterial(role,color,original,a){
+  if(role.startsWith('scan_')){
+    if(role.startsWith('scan_fixed_'))return original;
+    const cacheKey=original.uuid+'|'+color; if(scanMaterials.has(cacheKey))return scanMaterials.get(cacheKey);
+    const result=original.clone();
+    if(role==='scan_tint_leather'){result.color.set(color);result.roughness=.86;result.normalScale.set(.75,.75)}
+    else if(role.startsWith('scan_relative_')){
+      // A default swatch preserves the photographed material. Alternate swatches tint its original texture.
+      const sourceColor=new THREE.Color(a.color),target=new THREE.Color(color);
+      result.color.multiply(new THREE.Color().setRGB(...[target.r/Math.max(sourceColor.r,.06),target.g/Math.max(sourceColor.g,.06),target.b/Math.max(sourceColor.b,.06)].map(v=>THREE.MathUtils.clamp(v,.10,2.5))));
+    }
+    scanMaterials.set(cacheKey,result);return result;
+  }
   switch(role){
-    case 'tint_fabric':return surfaceMaterial(color,'linen',2,2,.22);
-    case 'tint_leather':return surfaceMaterial(color,'leather',2,2,.14);
-    case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.15,Math.PI/2);
-    case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.13,Math.PI/2);
-    case 'tint_rug':return surfaceMaterial(color,'wool',4,4,.32);
-    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',1.2,1.2,.38);
-    case 'sage_fabric':return surfaceMaterial('#81845f','linen',1.5,1.5,.24);
-    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',1.5,1.5,.24);
+    case 'tint_fabric':return surfaceMaterial(color,'linen',4,4,.58);
+    case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
+    case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.42,Math.PI/2);
+    case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.36,Math.PI/2);
+    case 'tint_rug':return surfaceMaterial(color,'wool',8,8,.66);
+    case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',2,2,.65);
+    case 'sage_fabric':return surfaceMaterial('#81845f','linen',2.5,2.5,.52);
+    case 'oat_fabric':return surfaceMaterial('#c7b293','linen',2.5,2.5,.52);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);
     case 'tint_leaf':return new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.77});
@@ -82,7 +84,7 @@ export function makeDisplayAsset(a,color=a.color){
   const copy=template.clone(true);
   copy.traverse(o=>{
     if(!o.isMesh)return;
-    const replace=m=>roleMaterial(m.name,color,m);
+    const replace=m=>roleMaterial(m.name,color,m,a);
     o.material=Array.isArray(o.material)?o.material.map(replace):replace(o.material);
     o.castShadow=true;o.receiveShadow=true;
   });

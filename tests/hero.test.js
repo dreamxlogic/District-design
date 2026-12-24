@@ -4,15 +4,25 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HERO_IDS,normalizeHero,heroFile } from '../src/heroModels.js';
+import { HERO_IDS,normalizeHero,heroParts } from '../src/heroModels.js';
 import { BY_ID } from '../src/assets.js';
 import { fitRoom,insideRoom } from '../src/placement.js';
 const ctx=new Proxy({getImageData:()=>({data:new Uint8ClampedArray(512*512*4)})},{get:(o,k)=>o[k]??(()=>{})});
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx})};
-test('all original Blender hero models decode and fit their placement envelopes',async()=>{
+test('all hero and CC0 scanned models decode and fit their placement envelopes',async()=>{
   for(const id of HERO_IDS){
-    const data=gunzipSync(await readFile(new URL('../public/models/'+heroFile(id)+'.glb.gz',import.meta.url)));
-    const glb=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
+    const data=gunzipSync(Buffer.concat(await Promise.all(heroParts(id).map(file=>readFile(new URL('../public/models/'+file,import.meta.url))))));
+    // Node has no browser image decoder; validate the embedded image references
+    // and strip texture bindings only for this geometry/collision test.
+    const length=data.readUInt32LE(12),g=JSON.parse(data.subarray(20,20+length));
+    for(const image of g.images??[])assert.ok(g.bufferViews[image.bufferView]?.byteLength>0,id+' embedded image');
+    function stripTextures(o){if(o&&typeof o==='object')for(const k of Object.keys(o)){if(k.endsWith('Texture'))delete o[k];else stripTextures(o[k])}}
+    if(g.images){g.materials.forEach(stripTextures);delete g.images;delete g.textures;delete g.samplers;}
+    let json=Buffer.from(JSON.stringify(g));json=Buffer.concat([json,Buffer.alloc((4-json.length%4)%4,32)]);
+    const bin=data.subarray(20+length),header=Buffer.from(data.subarray(0,20));
+    header.writeUInt32LE(20+json.length+bin.length,8);header.writeUInt32LE(json.length,12);
+    const packed=Buffer.concat([header,json,bin]);
+    const glb=packed.buffer.slice(packed.byteOffset,packed.byteOffset+packed.byteLength);
     const {scene}=await new GLTFLoader().parseAsync(glb,'');
     let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});
     assert.ok(meshes>=1,id);

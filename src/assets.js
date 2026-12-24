@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceMaterial as photographicMaterial } from './scannedMaterials.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const colors = {
@@ -16,6 +17,7 @@ const assets=[
  ['aline','Furnish','Sofas','Aline Sofa',2450,'sofa','cream',2.70,1.04,.93],
  ['luna','Furnish','Sofas','Luna Curved Sofa',2700,'curvedsofa','moss',2.75,1.05,.91],
  ['harbor','Furnish','Sofas','Harbor Loveseat',1650,'sofa','taupe',1.85,.96,.92],
+ ['caspian','Furnish','Tables','Caspian Stone Coffee Table',990,'sculpturaltable','oak',1.22,.73,.43],
  ['archer','Furnish','Tables','Archer Round Table',790,'roundtable','walnut',1.35,1.35,.42],
  ['milo','Furnish','Tables','Milo Side Table',320,'sidetable','oak',.55,.55,.56],
  ['atlas','Furnish','Tables','Atlas Dining Table',1450,'diningtable','oak',1.8,.94,.76],
@@ -37,6 +39,7 @@ const assets=[
  ['pendant','Lighting','Ceiling lights','Opal Pendant',280,'pendant','cream',.62,.62,.48],
  ['sconce','Lighting','Wall lights','Halo Wall Sconce',195,'sconce','brass',.32,.24,.42],
  ['pillar','Lighting','Floor lamps','Pillar Floor Lamp',270,'floorlamp','black',.46,.46,1.76],
+ ['havenplant','Decor','Plants','Haven Potted Plant',180,'ficus','moss',.88,.88,1.12],
  ['olive','Decor','Plants','Olive Tree',195,'tree','moss',.82,.82,2.2],
  ['ficus','Decor','Plants','Fiddle Leaf Fig',160,'ficus','moss',.72,.77,1.78],
  ['palm','Decor','Plants','Palm',220,'palm','moss',.91,.91,2.1],
@@ -45,6 +48,7 @@ const assets=[
  ['jute','Decor','Rugs','Natural Jute Runner',195,'rug','oak',1.32,2.38,.03],
  ['abstract','Decor','Artwork','Olive Horizon',280,'art','moss',.87,.06,1.0],
  ['mirror','Decor','Mirrors','Ellipse Mirror',230,'mirror','brass',.64,.09,1.05],
+ ['ceramic','Decor','Accessories','Alba Ceramic Vessel',85,'vase','cream',.27,.27,.36],
  ['vase','Decor','Accessories','Stoneware Vase',55,'vase','white',.28,.28,.45],
  ['bloom','Decor','Accessories','Hydrangea Arrangement',145,'vase','cream',.46,.46,.57],
  ['bowl','Decor','Accessories','Travertine Catchall',75,'bowl','cream',.34,.34,.12],
@@ -125,6 +129,11 @@ export function finishTexture(pattern,color){
 const materialCache=new Map();
 export function mat(color,kind='flat'){
  const k=color+kind;if(materialCache.has(k))return materialCache.get(k);
+ const scan={fabric:'linen',leather:'leather',wood:'wood',plaster:'plaster',stone:'stone',rug:'wool'}[kind];
+ if(scan&&typeof window!=='undefined'&&typeof document?.createElementNS==='function'){
+  const m=photographicMaterial(color,scan,kind==='fabric'?3:1,kind==='fabric'?3:1,kind==='plaster'?.08:kind==='stone'?.25:.42);
+  materialCache.set(k,m);return m;
+ }
  const opts={color,roughness:.68,metalness:0};
  if(kind==='fabric'){opts.map=tex('fabric');opts.bumpMap=tex('fabric');opts.bumpScale=.0038;opts.roughness=.88}
  if(kind==='rug'){opts.map=tex('rug');opts.bumpMap=tex('rug');opts.bumpScale=.009;opts.roughness=.98}

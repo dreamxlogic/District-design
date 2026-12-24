@@ -12,6 +12,10 @@ function geometry(w,h,d){return new THREE.BoxGeometry(w,h,d)}
 function box(group,w,h,d,material,x,y,z){const m=new THREE.Mesh(geometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
 function setShadows(obj){obj.traverse(o=>{if(o.isMesh){o.castShadow=!o.material?.transparent;o.receiveShadow=!o.material?.transparent;}})}
 function cloneFinish(finish,color,repeatX,repeatY){
+ if(finish.pattern==='paint')return surfaceMaterial(color,'plaster',repeatX,repeatY,.10);
+ if(finish.pattern==='wood')return surfaceMaterial(color,'floor',repeatX,repeatY,.65);
+ if(finish.pattern==='linen')return surfaceMaterial(color,'linen',repeatX,repeatY,.40);
+ if(finish.pattern==='plaster')return surfaceMaterial(color,'plaster',repeatX,repeatY,.22);
  const t=finishTexture(finish.pattern,color); t.repeat.set(repeatX,repeatY);return new THREE.MeshStandardMaterial({map:t,roughness:finish.pattern==='tile'?.49:.87,side:THREE.DoubleSide})
 }
 export class StudioScene {
@@ -43,15 +47,16 @@ export class StudioScene {
  }
  _makeRoom(){
  const w=SIZE.w,d=SIZE.d,h=SIZE.h;
- box(this.floorGroup,w,.15,d,surfaceMaterial('#ac8e70','wood',2,2,.25),0,-.09,0);
- let seed=9;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
- this.planks=[];
- for(let r=0;r<35;r++){let z=-d/2+.1+r*.20, x=-w/2, len=.65+(r%4)*.34;while(x<w/2-.001){let end=Math.min(w/2,x+len);let tone=new THREE.Color('#b89370').multiplyScalar(.86+rnd()*.19);let m=box(this.floorGroup,end-x-.008,.021,.192,surfaceMaterial(tone.getStyle(),'wood',1,1,.27),(x+end)/2,-.002,z);m.castShadow=false;this.planks.push(m);x=end;len=1.6+rnd()*.95}}
+ box(this.floorGroup,w,.15,d,mat('#b19373'),0,-.085,0);
+ // Material contains real photographed planks at their native scale. A single
+ // continuous surface prevents repetitive seams and hundreds of floor draw calls.
+ this.floorSurface=new THREE.Mesh(new THREE.PlaneGeometry(w,d),surfaceMaterial('#b89472','floor',w/1.7,d/1.7,.66));
+ this.floorSurface.rotation.x=-Math.PI/2;this.floorSurface.position.y=.001;this.floorSurface.receiveShadow=true;this.floorGroup.add(this.floorSurface);
  this.ceiling=box(this.arch,w,.12,d,mat('#f1eee7'),0,h+.065,0);this.ceiling.castShadow=true;this.ceiling.receiveShadow=true;
  this.trim=[];this.wallMaterials={};this.openingKey=null;
  for(const [name,def] of Object.entries(WALLS)){
   const group=new THREE.Group();group.position.set(def.x,0,def.z);group.rotation.y=def.angle;group.userData.surface=name;this.arch.add(group);this.walls.set(name,group);
-  this.wallMaterials[name]=mat('#d8cbbb','plaster');
+  this.wallMaterials[name]=surfaceMaterial('#d8cbbb','plaster',3,3,.10);
  }
  this.rebuildWalls([]);
  }
@@ -115,7 +120,7 @@ export class StudioScene {
  }
  setSnap(value){this.snap=!!value;this.grid.visible=this.snap&&Boolean(this.drag);this.dirty=true}
  resize(){
- let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(60+(1-Math.min(1,w/h))*29,60,77);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
+ let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(65+(1-Math.min(1,w/h))*31,65,84);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
  }
  setQuality(value){
   const name=validQuality(value),profile=QUALITY_PROFILES[name];this.quality=name;
@@ -195,9 +200,10 @@ export class StudioScene {
  setFinish(state,finishes){
  const finishKey=JSON.stringify(state);if(this.finishKey===finishKey)return;this.finishKey=finishKey;this.dirty=true;
  const find=id=>finishes.find(f=>f.id===id);
- for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):mat('#d8cbbb','plaster');}this.openingKey=null;
- const floor=find(state.floor?.id);if(floor){let col=state.floor.color||floor.color;for(let i=0;i<this.planks.length;i++){let c=new THREE.Color(col).multiplyScalar(.88+(i%11)*.021);this.planks[i].material=surfaceMaterial(c.getStyle(),floor.pattern==='tile'?'stone':'wood',1,1,.26)}}
- else{for(let i=0;i<this.planks.length;i++){let c=new THREE.Color('#b89370').multiplyScalar(.86+(i%11)*.017);this.planks[i].material=surfaceMaterial(c.getStyle(),'wood',1,1,.27)}}
+ for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):surfaceMaterial('#d8cbbb','plaster',3,3,.10);}this.openingKey=null;
+ const floor=find(state.floor?.id);
+ if(floor?.pattern==='tile'){const tile=cloneFinish(floor,state.floor.color||floor.color,SIZE.w/1.5,SIZE.d/1.5);this.floorSurface.material=tile;}
+ else this.floorSurface.material=surfaceMaterial(state.floor?.color||floor?.color||'#b89472','floor',SIZE.w/1.7,SIZE.d/1.7,.66);
  const molding=find(state.molding?.id);this.trimMaterial=mat(state.molding?.color||molding?.color||'#e4dfd5');this.rebuildWalls(this.itemData);
  }
  select(id){
