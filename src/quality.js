@@ -23,6 +23,7 @@ const vertex=`
 const depthCommon=`
  uniform sampler2D depthTexture;
  uniform mat4 inverseProjection;
+ uniform float orthographic;
  uniform vec2 resolution;
  varying vec2 vUv;
  vec3 positionAt(vec2 uv){
@@ -36,7 +37,6 @@ const depthCommon=`
 // normal reconstruction avoids dark outlines at geometry discontinuities.
 const aoFragment=depthCommon+`
  uniform mat4 projection;
- uniform float orthographic;
  uniform float sampleCount;
  uniform sampler2D radiance;
  float contribution(vec3 p,vec3 N,vec2 uv,float radius,inout vec3 received){
@@ -105,7 +105,6 @@ const compositeFragment=depthCommon+`
    return total/weight;
  }
  uniform mat4 projection;
- uniform float orthographic;
  ${groundShader}
  float ddEdgeLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
  vec3 antiAlias(vec2 uv){
