@@ -122,3 +122,9 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Every installed window acts as a broad daylight source with separate directional sunlight/shadowing; fixture positions track manipulation.
 - Fixed-size scanned texture support, visible textile weave, individually draped curtain geometry and revised walkthrough composition.
 - The optional ray-traced still renderer uses the same window sources. Interactive raster lighting is not a full multi-bounce cloth/lighting simulation.
+
+## 0.5 alpha 4 — true mesh contacts and photo reliability
+- Mesh-accelerated ray picking for detailed furnishings and contact heights read from the parent surface.
+- Adjusted loose cushions, separately sculpted shade interiors and rims, ceramic lamp forms and layered book covers/page edges.
+- Optional detailed ray-traced stills (up to 96 samples on supported GPUs); opaque output, edge-aware still filtering, and early empty-image detection. Unsupported GPUs automatically use the labeled high-quality editor capture.
+- 26 automated regression tests cover camera, model decoding, room boundaries, placement, real mesh contact, texture provenance and quality settings.

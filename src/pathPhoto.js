@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { photoSize } from './quality.js';
 
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 // A separate renderer preserves the editor state. Path-traced stills are optional,
 // because GPU resources and driver compatibility differ substantially across devices.
-export async function renderPathPhoto(studio,canvasHost,onProgress,signal){
+export async function renderPathPhoto(studio,canvasHost,onProgress,signal,detail=false){
  if(!studio.rawHDR)throw Error('Photographic light is still loading. Try again in a moment.');
  const source=studio.scene,scene=new THREE.Scene();
  source.updateMatrixWorld(true);
@@ -48,36 +49,77 @@ export async function renderPathPhoto(studio,canvasHost,onProgress,signal){
   else if(o.isPointLight&&o.intensity>0){const light=o.clone();light.position.copy(o.getWorldPosition(new THREE.Vector3()));scene.add(light)}
  });
  const camera=studio.camera.clone();camera.updateMatrixWorld(true);
- const maxEdge=window.matchMedia('(pointer: coarse)').matches?640:880;
+ const mobile=window.matchMedia('(pointer: coarse)').matches;
+ const maxEdge=detail?(mobile?800:1440):(mobile?640:880);
  const dimensions=photoSize(studio.container.clientWidth,studio.container.clientHeight,maxEdge);
  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
- let tracer=null,shaderError=null;
+ let tracer=null,shaderError=null,finalTarget=null,blit=null,output=null;
  try {
   if(!renderer.extensions.has('EXT_color_buffer_float'))throw Error('Floating-point GPU textures are not available.');
   renderer.debug.onShaderError=(gl,program,vs,fs)=>{shaderError=new Error(gl.getProgramInfoLog(program)||gl.getShaderInfoLog(fs)||'Ray tracing shader failed to compile')};
   renderer.setPixelRatio(1);renderer.setSize(dimensions.width,dimensions.height);renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
   canvasHost.replaceChildren(renderer.domElement);
-  tracer=new WebGLPathTracer(renderer);tracer.bounces=5;tracer.filterGlossyFactor=.65;tracer.textureSize.set(384,384);
-  tracer.tiles.set(2,2);tracer.minSamples=1;tracer.renderDelay=0;tracer.fadeDuration=0;tracer.rasterizeScene=false;
+  tracer=new WebGLPathTracer(renderer);tracer.bounces=5;tracer.filterGlossyFactor=.65;tracer.textureSize.set(detail?768:512,detail?768:512);
+  tracer.tiles.set(detail?3:2,detail?3:2);tracer.minSamples=1;tracer.renderDelay=0;tracer.fadeDuration=0;tracer.rasterizeScene=false;
   onProgress('Preparing physical materials and scene geometry…',0);
   await frame();if(signal.aborted)throw new DOMException('Render cancelled','AbortError');
+  // Explicit opaque output avoids transparent/blank images on drivers where
+  // the library's legacy alpha-composition quad is incompatible.
+  output=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:true,
+   uniforms:{map:{value:null},texel:{value:new THREE.Vector2(1/dimensions.width,1/dimensions.height)},filter:{value:0}},
+   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+   fragmentShader:`uniform sampler2D map;uniform vec2 texel;uniform float filter;varying vec2 vUv;
+    void main(){vec3 c=texture2D(map,vUv).rgb;vec3 result=c;
+     if(filter>.0){vec3 sum=c*3.;float w=3.;
+      for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){
+       if(x==0&&y==0)continue;
+       vec2 delta=vec2(float(x),float(y));vec3 q=texture2D(map,vUv+delta*texel).rgb;
+       float edge=length(q-c)/max(.075,length(c)*.32);
+       float a=exp(-dot(delta,delta)*.34-edge*edge*.8);sum+=q*a;w+=a;
+      }result=mix(c,sum/w,filter);
+     }
+     gl_FragColor=vec4(max(vec3(0.),result),1.);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+    }`});
+  blit=new FullScreenQuad(output);
+  const present=target=>{finalTarget=target;output.uniforms.map.value=target.texture;renderer.setRenderTarget(null);blit.render(renderer)};
+  tracer.renderToCanvasCallback=(target,r,quad)=>present(target);
+  function hasImage(){
+   const gl=renderer.getContext(),pixel=new Uint8Array(4);let lo=255,hi=0,opaque=0;
+   for(let y=1;y<=6;y++)for(let x=1;x<=6;x++){
+    gl.readPixels(Math.floor(dimensions.width*x/7),Math.floor(dimensions.height*y/7),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    lo=Math.min(lo,pixel[0],pixel[1],pixel[2]);hi=Math.max(hi,pixel[0],pixel[1],pixel[2]);if(pixel[3]>200)opaque++;
+   }
+   return opaque>28&&hi-lo>9;
+  }
+
   tracer.setScene(scene,camera);
-  const goal=24,start=performance.now();
+  const goal=detail?96:24,start=performance.now();let checked=false;
   while(tracer.samples<goal){
    if(signal.aborted)throw new DOMException('Render cancelled','AbortError');
    tracer.renderSample();
    if(shaderError)throw shaderError;
+   if(!checked&&tracer.samples>=2){checked=true;present(tracer.target);if(!hasImage())throw Error('Ray-tracing GPU did not return a usable image; using the high-quality editor renderer instead.')}
    onProgress(tracer.samples<1?'Compiling ray-tracing shaders…':`Light samples ${Math.floor(tracer.samples)} of ${goal}`,Math.min(1,tracer.samples/goal));
-   if(performance.now()-start>120000){if(tracer.samples<2)throw Error('This GPU is too slow for this renderer. Use Capture room instead.');break}
+   if(performance.now()-start>(detail?300000:120000)){if(tracer.samples<2)throw Error('This GPU is too slow for this renderer. Use Capture room instead.');break}
    await frame();
   }
   if(signal.aborted)throw new DOMException('Render cancelled','AbortError');
   if(tracer.samples<1)throw Error('No completed light samples.');
+  if(finalTarget){
+   onProgress('Reducing residual light-sampling noise…',1);
+   output.uniforms.filter.value=detail?.72:.88;present(tracer.target);
+  }
+  if(!hasImage())throw Error('Ray-tracing GPU did not return a usable image; using the high-quality editor renderer instead.');
   return {url:renderer.domElement.toDataURL('image/png'),...dimensions,samples:Math.floor(tracer.samples)};
  } finally {
-  try{tracer?.dispose()}catch(e){console.warn('Ray-tracer cleanup',e)}
-  renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+  if(tracer){
+   // The renderer package's disposal method references an obsolete quad name.
+   for(const cleanup of [()=>tracer._quad?.material?.dispose(),()=>tracer._quad?.dispose(),()=>tracer._pathTracer?.dispose(),()=>tracer._lowResPathTracer?.dispose(),()=>tracer._generator?.dispose?.()])try{cleanup()}catch{}
+  }
+  output?.dispose();blit?.dispose();renderer.dispose();if(renderer.extensions.has('WEBGL_lose_context'))renderer.forceContextLoss();renderer.domElement.remove();
   for(const g of geometryClones.values())g.dispose();
   for(const m of materialClones.values())m.dispose();
  }

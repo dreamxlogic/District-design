@@ -157,3 +157,10 @@ test('furniture and attached props inherit rug thickness instead of intersecting
  assert.ok(Math.abs(M.renderY(prop,[rug,table,prop])-BY_ID.archer.h-BY_ID.woolgrand.h)<1e-6);
  assert.equal(M.renderY({...table,x:4},[rug,table]),0);
 });
+test('actual mesh contact locates the support surface instead of using only nominal height',async()=>{
+ const {meshContactY,accelerateModel}=await import('../src/meshContact.js');
+ const parent=item('archer',0,0),p=M.mountSurface(item('books',0,0),parent,0,0);
+ const group=new THREE.Group(),top=new THREE.Mesh(new THREE.BoxGeometry(1,.10,1),new THREE.MeshBasicMaterial());
+ top.position.y=.355;group.add(top);group.updateMatrixWorld(true);accelerateModel(group);
+ assert.ok(Math.abs(meshContactY(p,[parent,p],new Map([[parent.id,group]]))-.405)<.0001);
+});

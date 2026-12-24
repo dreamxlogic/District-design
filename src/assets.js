@@ -281,11 +281,36 @@ export function makeAsset(a,colour=a.color){
  for(let x of [-w*.27,w*.27]){const leg=cy(g,.13,.20,h-.07,mat(colour,'wood'),x,(h-.07)/2,0,48);leg.scale.z=1.22}
  break}
  case 'arclamp':case 'floorlamp':{
- const mm=mat(colour,'metal');cy(g,.24,.25,.065,mm,0,.032,0);let points=[];
- if(a.type==='arclamp'){for(let i=0;i<=32;i++){let t=i/32;points.push(new THREE.Vector3(.93*t, .065+2.02*t+.36*Math.sin(Math.PI*t),0));}const curve=new THREE.CatmullRomCurve3(points);mesh(g,new THREE.TubeGeometry(curve,48,.022,12,false),mm);cy(g,.24,.29,.34,mat('#d6c4a6','fabric'),.93,1.88,0);}
- else{rod(g,[0,.07,0],[0,1.6,0],.026,mm);cy(g,.2,.27,.33,mat('#e0d2b7','fabric'),0,1.59,0)}
+ const metal=mat(colour,'metal'),rim=mat('#927953','metal'),cloth=mat('#ddcbb0','fabric');
+ cy(g,.23,.24,.045,metal,0,.026,0,96);cy(g,.082,.09,.035,metal,0,.059,0,64);
+ let sx=0,sy=1.55;
+ if(a.type==='arclamp'){
+  const pts=[new THREE.Vector3(0,.052,0),new THREE.Vector3(0,1.27,0),new THREE.Vector3(.10,1.79,0),new THREE.Vector3(.39,2.04,0),new THREE.Vector3(.77,2.12,0),new THREE.Vector3(.99,2.05,0),new THREE.Vector3(1.02,1.97,0)];
+  mesh(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,.019,16,false),metal);sx=1.02;sy=1.80;
+ }else{rod(g,[0,.068,0],[0,1.66,0],.016,metal)}
+ const bottom=.265,top=.225,hh=.32;
+ const shade=cloth.clone();shade.side=THREE.DoubleSide;shade.roughness=.92;
+ const shell=mesh(g,new THREE.CylinderGeometry(top,bottom,hh,100,10,true),shade,sx,sy,0);
+ const lining=mat('#faf1df','fabric').clone();lining.side=THREE.BackSide;
+ mesh(g,new THREE.CylinderGeometry(top-.003,bottom-.003,hh-.005,80,2,true),lining,sx,sy,0);
+ for(const [r,y] of [[top,sy+hh/2],[bottom,sy-hh/2]]){
+  const hoop=mesh(g,new THREE.TorusGeometry(r,.0037,8,100),rim,sx,y,0);hoop.rotation.x=Math.PI/2;
+  for(let j=0;j<3;j++){const t=j*Math.PI*2/3;rod(g,[sx,y,0],[sx+r*.98*Math.cos(t),y,r*.98*Math.sin(t)],.0028,rim)}
+ }
+ cy(g,.035,.035,.054,rim,sx,sy+.08,0,32);
+ ell(g,.085,.12,.085,new THREE.MeshPhysicalMaterial({color:'#fff2d1',roughness:.32,emissive:'#f7ce87',emissiveIntensity:.18}),sx,sy-.015,0);
  break}
- case 'tablelamp':cy(g,.085,.13,.27,mat('#a0957d','shine'),0,.135,0);ell(g,.43,.24,.43,mat('#e9d9bd','shine'),0,.39,0);break;
+ case 'tablelamp':{
+ const ceramic=mat('#d1c5ae','stone');
+ const profile=[[0,0],[.07,0],[.103,.014],[.113,.06],[.11,.11],[.10,.17],[.077,.23],[.052,.27],[.037,.285],[.025,.30],[.014,.30]].map(([r,y])=>new THREE.Vector2(r,y));
+ mesh(g,new THREE.LatheGeometry(profile,96),ceramic);
+ const collar=mat('#b49a66','metal');cy(g,.034,.038,.025,collar,0,.313,0);
+ const dome=new THREE.SphereGeometry(.209,96,32,0,Math.PI*2,0,Math.PI*.53);
+ const shade=mat('#eaddc6','fabric').clone();shade.side=THREE.DoubleSide;
+ const top=mesh(g,dome,shade,0,.335,0);top.scale.y=.80;
+ const rim=mesh(g,new THREE.TorusGeometry(.208,.0035,8,96),collar,0,.314,0);rim.rotation.x=Math.PI/2;
+ ell(g,.084,.095,.084,new THREE.MeshPhysicalMaterial({color:'#fff0c9',emissive:'#ffcb7d',emissiveIntensity:.18,roughness:.4}),0,.36,0);
+ break}
  case 'pendant':rod(g,[0,0,0],[0,.48,0],.014,dark);ell(g,.55,.34,.55,mat('#efe4cc','shine'),0,.19,0);break;
  case 'rug':{
  b(g,w,.025,d,mat(colour,'rug'),0,.014,0,.01);for(let j=0;j<2;j++)for(let i=0;i<44;i++)rod(g,[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2-.004)],[-w/2+.025+i*(w-.05)/43,.011,(j?1:-1)*(d/2+.035)],.004,mat('#cbbfa6','fabric'));break}
@@ -336,7 +361,25 @@ export function makeAsset(a,colour=a.color){
 
  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.09,0),new THREE.Vector2(.125,.10),new THREE.Vector2(.13,.22),new THREE.Vector2(.085,.31),new THREE.Vector2(.055,.37),new THREE.Vector2(.058,.43),new THREE.Vector2(.042,.43),new THREE.Vector2(.04,.35)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'shine'));break}
  case 'pillow':pillow(g,w,h,d,upholstery,0,h/2,0);break;
- case 'books':for(let i=0;i<3;i++){let o=b(g,w-i*.025,.04,d-i*.025,mat(['#d8cdb9','#766b5a','#b1bca3'][i]),0,i*.043+.02,0,.005);o.rotation.y=i*.06}break;
+ case 'books':{
+ const paper=mat('#e7e0d0','flat'),edge=mat('#c2b9a5','flat');
+ for(let i=0;i<3;i++){
+  const book=new THREE.Group(),bw=w-i*.024,bd=d-i*.015,hh=.043;
+  const cover=mat(['#cfc4af','#786a56','#a2ad96'][i],'fabric');
+  b(book,bw,.0048,bd,cover,0,.0027,0,.0014);b(book,bw,.005,bd,cover,0,hh-.0027,0,.0015);
+  b(book,bw-.014,hh-.011,bd-.014,paper,.003,hh*.5,0,.0018);
+  b(book,.012,hh,bd,cover,-bw/2+.006,hh/2,0,.004);
+  // Sculpted page edges: minute irregular lines, spine hinge and cover boards.
+  for(let j=1;j<13;j++){let yy=.006+j*(hh-.012)/13;let shift=.0006*Math.sin(j*4.1+i);
+   b(book,bw-.020,.00065,.0011,edge,.004+shift,yy,bd/2-.0068,.00025);
+   b(book,.0011,.00065,bd-.017,edge,bw/2-.0068,yy,shift,.00025);
+  }
+  const foil=mat(i===1?'#b8a17b':'#787b69','metal');
+  for(let j=0;j<3;j++)b(book,bw*(.35-j*.08),.0007,.0028,foil,-bw*.08,hh+.0003,-bd*.15+j*.018,.0003);
+  book.position.set(i*.005,i*.046,0);book.rotation.y=i*.08-.035;g.add(book);
+ }
+ break}
+
  case 'curtain':{
  const vertices=[],indices=[],uvs=[],nx=152,ny=90;
  const folds=a.id==='sheer'?5.6:7.3;

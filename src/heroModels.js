@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { accelerateModel } from './meshContact.js';
 import { SOFT_MODEL_PARTS } from './softModelParts.js';
 import { makeAsset } from './assets.js';
 import { surfaceMaterial,onTextureReady } from './scannedMaterials.js';
@@ -20,7 +21,7 @@ export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=05');
+      const response=await fetch(base+'models/'+file+'?v=054');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));
@@ -30,6 +31,7 @@ export function requestHero(id){
       data=await new Response(stream).arrayBuffer();
     }
     const result=await gltf.parseAsync(data,base+'models/');
+    accelerateModel(result.scene);
     models.set(id,result.scene);
     for(const fn of listeners)fn(id);
   })().catch(error=>console.warn('Using built-in model for '+id,error));
@@ -96,6 +98,7 @@ export function makeDisplayAsset(a,color=a.color){
     };
     o.material=Array.isArray(o.material)?o.material.map(replace):replace(o.material);
     o.castShadow=true;o.receiveShadow=true;
+    if(o.geometry.boundsTree)accelerateModel(o);
   });
   const fitted=normalizeHero(copy,a);
   fitted.userData.hero=true;return fitted;

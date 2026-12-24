@@ -71,8 +71,9 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
     n=52;vs=[];faces=[];uv=[];idx={};seam=[]
     def point(u,v,side):
         edge=max(abs(u),abs(v));puff=(max(0,1-u*u)*max(0,1-v*v))**.42
-        x=u*w/2*(1-.18*(1-v*v))+.014*w*sin(v*3+seed)*max(0,1-u*u)
-        z=v*h/2*(1-.13*(1-u*u))+.065*h*sin(u*2.9+seed*.7)*max(0,1-v*v)
+        elongated=w/h>1.6
+        x=u*w/2*(1-(.025*abs(v)**7 if elongated else .18*(1-v*v)))+.014*w*sin(v*3+seed)*max(0,1-u*u)
+        z=v*h/2*(1-(.035*abs(u)**8 if elongated else .13*(1-u*u)))+(.023 if elongated else .065)*h*sin(u*2.9+seed*.7)*max(0,1-v*v)
         # Fold lines originate at seam and compressed bottom corners; center stays plump.
         bottom=exp(-4.8*(v+1));corners=exp(-7*(1-edge))
         ripple=(.017*sin(u*29+v*6+seed)+.006*sin(u*48-v*4))*bottom*(1-u*u)
@@ -81,7 +82,7 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
         # Narrow diagonal folds at two different tension points and upper seam.
         crease+=-.009*exp(-((u-.53+.20*v)*11)**2)*exp(-((v+.52)*4.7)**2)
         ripple+=.006*exp(-((v-.83)*7)**2)*sin(u*38+seed)*max(0,1-u*u)
-        y=side*max(.0005,.007+(depth/2-.007)*puff+ripple+crease)
+        y=side*max(.0005,.007+(depth/2-.007)*puff+(ripple+crease)*(.58 if elongated else 1))
         z+=.016*(1-u*u)*bottom # compressed base with seam held at the seat
         return Vector((x,y,z))
     for side in (-1,1):

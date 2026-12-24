@@ -1,5 +1,6 @@
 import { CameraRig } from './cameraRig.js';
 import * as THREE from 'three';
+import { meshContactY } from './meshContact.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { createDaylightEnvironment, makeCityExterior, loadPhotographicEnvironment } from './environment.js';
 import { QUALITY_PROFILES,validQuality,ContactOcclusion,photoSize } from './quality.js';
@@ -110,11 +111,11 @@ export class StudioScene {
  this.contactTexture=new THREE.CanvasTexture(cv);
  }
  updateContact(item,items=this.itemData){
- const a=BY_ID[item.asset],eligible=!item.wall&&((item.y||0)<.02||item.supportId)&&!['rug','pendant','wall','halfwall','glassdiv','slats'].includes(a.type);
+ const a=BY_ID[item.asset],eligible=!item.wall&&((item.y||0)<.02||item.supportId)&&!['rug','pillow','pendant','wall','halfwall','glassdiv','slats'].includes(a.type);
  let mesh=this.contacts.get(item.id);
  if(!eligible){if(mesh){this.root.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();this.contacts.delete(item.id)}return}
  if(!mesh){mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:this.contactTexture,transparent:true,opacity:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));mesh.rotation.x=-Math.PI/2;this.root.add(mesh);this.contacts.set(item.id,mesh)}
- const base=renderY(item,items),pot=a.category==='Plants';
+ const base=meshContactY(item,items,this.objects),pot=a.category==='Plants';
  mesh.position.set(item.x,base+.002,item.z);mesh.rotation.set(-Math.PI/2,0,item.rotation||0);
  mesh.scale.set(pot?.56:a.w*1.15,pot?.56:a.d*1.15,1);
  mesh.material.opacity=item.supportId?.48:.42;
@@ -223,6 +224,7 @@ export class StudioScene {
   const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
   l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
  }
+ for(const i of items.filter(q=>q.supportId)){const obj=this.objects.get(i.id);if(obj){obj.position.y=meshContactY(i,items,this.objects);this.updateContact(i,items)}}
  this.rebuildWalls(items);this.applyWallVisibility();
  if(this.selectedId)this.select(this.selectedId);
  }
@@ -316,6 +318,7 @@ export class StudioScene {
  this.drag.current=next;this.shadowDirty=true;
  const previewItems=this.itemData.map(i=>i.id===next.id?next:i.supportId===next.id?followSurface(i,next):i);
  for(const q of previewItems){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);const l=this.fixtureLights.get(q.id),a=BY_ID[q.asset];if(l)l.position.set(q.x+(a.type==='arclamp'?.8*Math.cos(q.rotation||0):0),renderY(q,previewItems)+(a.type==='pendant'?.19:a.h*.77),q.z-(a.type==='arclamp'?.8*Math.sin(q.rotation||0):0));}
+ for(const q of previewItems.filter(i=>i.supportId)){const obj=this.objects.get(q.id);if(obj){obj.position.y=meshContactY(q,previewItems,this.objects);this.updateContact(q,previewItems)}}
  if(isOpening(a))this.rebuildWalls(this.itemData.map(i=>i.id===next.id?next:i));
  if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;
  }
