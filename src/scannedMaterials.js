@@ -6,8 +6,8 @@ const sources=new Map(), variants=new Map(), materials=new Map(), listeners=new 
 const loader=new THREE.TextureLoader();
 export function onTextureReady(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
 export function isScanKind(kind){return kinds.has(kind)}
-export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
- const name=kind+'-'+channel,key=[name,rx,ry,rotation].join('|');
+export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0,uvChannel=0){
+ const name=kind+'-'+channel,key=[name,rx,ry,rotation,uvChannel].join('|');
  if(variants.has(key))return variants.get(key);
  if(!sources.has(name)){
   const record={texture:null,copies:[]};
@@ -68,7 +68,7 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
   sources.set(name,record);
  }
  const record=sources.get(name),t=record.texture.clone();
- t.repeat.set(rx,ry);t.rotation=rotation;t.center.set(.5,.5);t.needsUpdate=true;
+ t.channel=uvChannel;t.repeat.set(rx,ry);t.rotation=rotation;t.center.set(.5,.5);t.needsUpdate=true;
  record.copies.push(t);variants.set(key,t);return t;
 }
 export function surfaceMaterial(color,kind='linen',rx=2,ry=2,normalStrength=.45,rotation=0){

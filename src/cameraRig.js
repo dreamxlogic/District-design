@@ -71,3 +71,12 @@ export class CameraRig {
   cam.updateProjectionMatrix();this.update();
  }
 }
+
+// Keep the screen offset from the grabbed point to the floor anchor.
+// Crossing the horizon should reach the far wall, never reverse the ray.
+export function floorPointer(ray,camera,ndc,offset){
+ ray.setFromCamera(ndc.clone().add(offset),camera);
+ const p=ray.ray.origin.clone(),v=ray.ray.direction;
+ const t=Math.min(40,Math.max(0,p.y/Math.max(.001,-v.y)));
+ return p.addScaledVector(v,t);
+}

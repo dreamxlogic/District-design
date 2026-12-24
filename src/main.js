@@ -1,3 +1,4 @@
+import {lightSession} from './playMode.js';
 import {privateIds} from './heroModels.js';
 import {restorePack,importButton} from './privateCollection.js';
 import {sunKey} from './daylight.js';
@@ -63,13 +64,13 @@ const el=id=>document.getElementById(id);
 function notify(message){let t=el('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200)}
 function tip(message){const t=el('canvasTip');t.textContent=message;t.classList.add('visible');setTimeout(()=>t.classList.remove('visible'),3000)}
 let scene;
-try{scene=new StudioScene(el('scene'),{onSelect(id){selected=id;tab='item';mode=== 'Finishes'?null:renderInspector();scene.select(id);},onMove(id,next){commitPlacement(id,next)},onSurface(side){selectedWall=side;previewFinish();renderInspector();},onCamera(){renderCamera()}});}
+try{scene=new StudioScene(el('scene'),{lightSession,onSelect(id){selected=id;tab='item';mode=== 'Finishes'?null:renderInspector();scene.select(id);},onMove(id,next){commitPlacement(id,next)},onSurface(side){selectedWall=side;previewFinish();renderInspector();},onCamera(){renderCamera()}});}
 catch(e){el('scene').innerHTML='<div style="padding:30px;color:#34382f">This device could not initialize WebGL. Try a different browser or enable hardware acceleration.</div>';console.error(e);throw e}
 let textureRefresh;
 onHeroReady(id=>{scene.refreshHero(id);thumbs.delete(id);if(document.querySelector('[data-thumb="'+id+'"]'))scheduleThumb(BY_ID[id])});
 onTextureReady(()=>{scene.dirty=true;clearTimeout(textureRefresh);textureRefresh=setTimeout(()=>{for(const id of [...thumbs.keys()])if(heroLoaded(id)){thumbs.delete(id);if(document.querySelector('[data-thumb="'+id+'"]'))scheduleThumb(BY_ID[id])}},180)});
 let savedQuality='high';try{savedQuality=validQuality(localStorage.getItem('district-graphics'))}catch{}
-scene.setQuality(savedQuality);
+scene.setQuality(lightSession?'performance':savedQuality);
 function push(){history.push(clone(state));if(history.length>70)history.shift();future=[]}
 function mutate(action){push();action();state.items=reconcileSurfaces(state.items);sync()}
 function total(){return state.items.reduce((s,i)=>s+(i.included?0:(BY_ID[i.asset]?.price||0)),0)+state.finishCost}
@@ -85,7 +86,11 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(state));notify('Pr
 function renderHeader(){el('modes').innerHTML=modes.map(([m,ico])=>'<button class="mode '+(m===mode?'active':'')+'" data-mode="'+m+'" title="'+m+'">'+icon(ico)+'<span>'+m+'</span></button>').join('');el('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));}
 function setMode(m){mode=m;scene.mode=m;category=groups[m][0];query='';el('catalogSearch').value='';el('catalogSearch').placeholder=m==='Finishes'?'Search materials…':m==='Build'?'Search building items…':'Search '+m.toLowerCase()+'…';if(m==='Finishes'){currentFinish=FINISHES.find(f=>f.category===category);finishColor=currentFinish.color;scene.select(null)}else{scene.select(selected)}renderHeader();renderCatalog();renderInspector();if(m==='Build')scene.setCamera('cut');}
 function scheduleThumb(a){if(thumbs.has(a.id)||thumbQueue.has(a.id))return;thumbQueue.add(a.id);if(!thumbBusy){thumbBusy=true;setTimeout(processThumb,20)}}
-function processThumb(){const id=thumbQueue.values().next().value;if(!id){thumbBusy=false;return}thumbQueue.delete(id);try{thumbRenderer=thumbRenderer||createThumbnailRenderer();const a=BY_ID[id];const url=thumbRenderer.thumbnail(a);thumbs.set(id,url);document.querySelectorAll('[data-thumb="'+id+'"]').forEach(node=>{node.innerHTML='<img alt="" src="'+url+'">'});}catch(e){console.error(e)}if(thumbQueue.size)setTimeout(processThumb,22);else thumbBusy=false}
+function processThumb(){
+ if(scene.pointerMap.size||scene.wheeling){setTimeout(processThumb,100);return}
+ const id=thumbQueue.values().next().value;if(!id){thumbBusy=false;return}thumbQueue.delete(id);
+ if(!document.querySelector('[data-thumb="'+id+'"]')){setTimeout(processThumb,0);return}
+ try{thumbRenderer=thumbRenderer||createThumbnailRenderer(lightSession);const a=BY_ID[id];const url=thumbRenderer.thumbnail(a);thumbs.set(id,url);document.querySelectorAll('[data-thumb="'+id+'"]').forEach(node=>{node.innerHTML='<img alt="" src="'+url+'">'});}catch(e){console.error(e)}if(thumbQueue.size)setTimeout(processThumb,22);else thumbBusy=false}
 function thumb(a){if(thumbs.has(a.id))return '<img alt="" src="'+thumbs.get(a.id)+'">';scheduleThumb(a);return '<span class="loading">…</span>'}
 function finishThumb(f){let x=finishTexture(f.pattern,f.color).image;return '<img alt="" src="'+x.toDataURL('image/jpeg',.77)+'">'}
 function renderCatalog(){
@@ -242,10 +247,10 @@ function collapse(){el('layout').classList.toggle('left-hidden',leftCollapsed);e
 function showGraphics(){
  const raySupported=canRayTrace(scene.renderer);
  const body=Object.entries(QUALITY_PROFILES).map(([key,p])=>'<button class="quality-option '+(scene.quality===key?'active':'')+'" data-quality="'+key+'"><span><strong>'+p.label+'</strong><small>'+p.description+'</small></span>'+icon(scene.quality===key?'check':'circle')+'</button>').join('');
- el('modal').innerHTML='<div class="modal-backdrop"><div class="modal graphics-modal"><div class="control-row" style="justify-content:space-between"><h2>Graphics & photo</h2><button class="icon-btn" id="closeGraphics" aria-label="Close">'+icon('close')+'</button></div><div class="quality-options">'+body+'</div>'+(scene.aoAvailable?'':'<p class="muted">Contact shading is not supported on this device. Ultra retains its higher resolution and shadow quality.</p>')+'<div class="section"><h3>Photo mode</h3><p class="muted">Capture your current view at up to 2048 px, without the selection box or placement grid.</p><button class="primary" id="capturePhoto">'+icon('photo')+' Capture room</button><div class="section"><h3>Photoreal render (experimental)</h3><p class="muted">'+(raySupported?'Calculates light bouncing between surfaces. Recommended for desktop; may take two minutes for a preview or five minutes for a detailed render.':'Your browser does not report the required GPU capabilities for ray tracing. Use Capture room for a high-resolution image.')+'</p><label class="field-label" for="renderDetail">Render quality</label><select class="detail-select" id="renderDetail" '+(raySupported?'':'disabled')+'><option value="quick">Preview · up to 24 samples</option><option value="detail">Detailed · up to 96 samples</option></select><button class="muted-btn" id="pathPhoto" '+(raySupported?'':'disabled')+'>Render with ray tracing</button></div></div></div></div>';
+ el('modal').innerHTML='<div class="modal-backdrop"><div class="modal graphics-modal"><div class="control-row" style="justify-content:space-between"><h2>Graphics & photo</h2><button class="icon-btn" id="closeGraphics" aria-label="Close">'+icon('close')+'</button></div>'+(lightSession?'<p class="muted">Light play · compact sofa models and reduced preview detail. Quality changes apply to this session.</p>':'')+'<div class="quality-options">'+body+'</div>'+(scene.aoAvailable?'':'<p class="muted">Contact shading is not supported on this device. Ultra retains its higher resolution and shadow quality.</p>')+'<div class="section"><h3>Photo mode</h3><p class="muted">Capture your current view at up to 2048 px, without the selection box or placement grid.</p><button class="primary" id="capturePhoto">'+icon('photo')+' Capture room</button><div class="section"><h3>Photoreal render (experimental)</h3><p class="muted">'+(raySupported?'Calculates light bouncing between surfaces. Recommended for desktop; may take two minutes for a preview or five minutes for a detailed render.':'Your browser does not report the required GPU capabilities for ray tracing. Use Capture room for a high-resolution image.')+'</p><label class="field-label" for="renderDetail">Render quality</label><select class="detail-select" id="renderDetail" '+(raySupported?'':'disabled')+'><option value="quick">Preview · up to 24 samples</option><option value="detail">Detailed · up to 96 samples</option></select><button class="muted-btn" id="pathPhoto" '+(raySupported?'':'disabled')+'>Render with ray tracing</button></div></div></div></div>';
  el('closeGraphics').onclick=()=>el('modal').innerHTML='';
  el('modal').querySelectorAll('[data-quality]').forEach(btn=>btn.onclick=()=>{
-  const q=validQuality(btn.dataset.quality);scene.setQuality(q);try{localStorage.setItem('district-graphics',q)}catch{}showGraphics();
+  const q=validQuality(btn.dataset.quality);scene.setQuality(q);if(!lightSession)try{localStorage.setItem('district-graphics',q)}catch{}showGraphics();
  });
  el('pathPhoto').onclick=async()=>{
   if(!raySupported)return;

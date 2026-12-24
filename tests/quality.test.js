@@ -22,3 +22,13 @@ test('ray tracing is disabled when a required GPU capability is missing',async()
  assert.equal(canRayTrace(device('WEBGL_lose_context')),false);
  assert.equal(canRayTrace(device(null,true)),false);
 });
+test('light sessions reduce sofa model downloads without changing the full version',async()=>{
+ const {modelFiles}=await import('../src/playMode.js');
+ const {heroParts}=await import('../src/heroModels.js');
+ for(const id of ['sonoma','aline']){
+  const full=heroParts(id);
+  assert.ok(full.length>1);
+  assert.deepEqual(modelFiles(id,full,true),[id+'.glb.gz']);
+  assert.equal(modelFiles(id,full,false),full);
+ }
+});

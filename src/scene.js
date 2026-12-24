@@ -1,6 +1,6 @@
 import {SUNLIGHT,sunKey} from './daylight.js';
 import {updateBounce} from './daylight.js';
-import { CameraRig } from './cameraRig.js';
+import { CameraRig,floorPointer } from './cameraRig.js';
 import * as THREE from 'three';
 import { meshContactY,settlePillow } from './meshContact.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -9,7 +9,7 @@ import { QUALITY_PROFILES,validQuality,ContactOcclusion,photoSize } from './qual
 import { BY_ID, mat, finishTexture } from './assets.js';
 import { makeDisplayAsset, heroLoaded, surfaceMaterial } from './heroModels.js';
 
-import { ROOM as SIZE, GRID, movePlacement, obstruction, fitRoom } from './placement.js';
+import { ROOM as SIZE, GRID, dragPlacement, obstruction, fitRoom } from './placement.js';
 import { WALLS,WALL_THICKNESS,wallPanels,isOpening,isWallMount,isSurfaceAsset,canSupport,supportHeight,renderY,wallLocal,nearestWall,mountWall,mountSurface,followSurface,surfaceLocal,detachSurface } from './mounts.js';
 function geometry(w,h,d){return new THREE.BoxGeometry(w,h,d)}
 function box(group,w,h,d,material,x,y,z){const m=new THREE.Mesh(geometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
@@ -26,7 +26,7 @@ export class StudioScene {
  this.container=container;this.handlers=handlers;this.quality='high';this.ao=null;this.aoAvailable=true;
  this.shaderFailure=null;
  this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#cbdceb');this.scene.fog=new THREE.Fog('#d5e0e7',21,68);
- this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));this.renderer.debug.onShaderError=(gl,program,vs,fs)=>{this.shaderFailure=gl.getShaderInfoLog(fs)||gl.getProgramInfoLog(program)||'Shader compilation failed';console.warn('Graphics shader unavailable',this.shaderFailure)};this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
+ this.renderer=new THREE.WebGLRenderer({antialias:!handlers.lightSession,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});this.renderer.setPixelRatio(handlers.lightSession?1:Math.min(1.65,window.devicePixelRatio||1));this.renderer.debug.onShaderError=(gl,program,vs,fs)=>{this.shaderFailure=gl.getShaderInfoLog(fs)||gl.getProgramInfoLog(program)||'Shader compilation failed';console.warn('Graphics shader unavailable',this.shaderFailure)};this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.dirty=true;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;this.renderer.outputColorSpace=THREE.SRGBColorSpace;container.appendChild(this.renderer.domElement);
  try{this.reflectionMap=createDaylightEnvironment(this.renderer);this.scene.environment=this.reflectionMap.texture;this.scene.environmentIntensity=.58;}catch(e){console.warn('Reflection environment unavailable',e)}
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
@@ -61,7 +61,12 @@ export class StudioScene {
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('lostpointercapture',e=>{if(this.pointerMap.has(e.pointerId))this.onUp(e,true)});
  canvas.addEventListener('wheel',e=>{e.preventDefault();e.stopImmediatePropagation();this.wheeling=true;clearTimeout(this.settle);this.settle=setTimeout(()=>{this.wheeling=false;this.dirty=true},150);if(!this.drag)this.zoom(Math.exp(-THREE.MathUtils.clamp(e.deltaY,-160,160)*.0024))},{passive:false});
- canvas.addEventListener('pointerdown',this.onDown.bind(this),{capture:true});canvas.addEventListener('pointermove',this.onMove.bind(this),{capture:true});canvas.addEventListener('pointerup',this.onUp.bind(this),{capture:true});canvas.addEventListener('pointercancel',this.onUp.bind(this),{capture:true});
+ canvas.addEventListener('pointerdown',this.onDown.bind(this),{capture:true});canvas.addEventListener('pointermove',e=>{
+  if(this.drag?.pointerId!==e.pointerId){this.onMove(e);return}
+  e.preventDefault();e.stopImmediatePropagation();
+  // Coalesce high-frequency pen and touch samples to one placement per frame.
+  this.drag.sample={pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,preventDefault(){},stopImmediatePropagation(){}};
+ },{capture:true});canvas.addEventListener('pointerup',this.onUp.bind(this),{capture:true});canvas.addEventListener('pointercancel',this.onUp.bind(this),{capture:true});
  window.addEventListener('keydown',this.onKey.bind(this));
  this.animate();
  }
@@ -261,7 +266,7 @@ export class StudioScene {
   else obj.getWorldPosition(light.position);
  }
  lightShade(obj){
-  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.67:0;
+  obj.traverse(o=>{if(o.material?.userData?.shade)o.material.emissiveIntensity=this.lampsOn?.67:0;
    if(o.name==='Emitter'){
      if(!o.userData.localBulb){o.material=o.material.clone();o.userData.localBulb=true}
      o.material.emissive.set('#ffda97');o.material.emissiveIntensity=this.lampsOn?1.85:0;
@@ -354,7 +359,8 @@ export class StudioScene {
  if(!hit){this.gesture='orbit';return}
  this.gesture='item';this.controls.enabled=false;let obj=hit.obj,id=obj.userData.entityId;let item=this.itemData.find(i=>i.id===id);
  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hit.point.y);let point=new THREE.Vector3();if(!this.ray.ray.intersectPlane(plane,point))point.copy(hit.point);
- this.drag={id,plane,current:{...item},origin:{...item},grabY:hit.point.y-item.y,pointerId:e.pointerId,ox:obj.position.x-point.x,oz:obj.position.z-point.z,startX:obj.position.x,startZ:obj.position.z,clientX:e.clientX,clientY:e.clientY,moved:false};
+ const offset=new THREE.Vector3(item.x,0,item.z).project(this.camera);
+ this.drag={id,plane,floorOffset:new THREE.Vector2(offset.x-this.ndc.x,offset.y-this.ndc.y),current:{...item},origin:{...item},grabY:hit.point.y-item.y,pointerId:e.pointerId,ox:obj.position.x-point.x,oz:obj.position.z-point.z,startX:obj.position.x,startZ:obj.position.z,clientX:e.clientX,clientY:e.clientY,moved:false};
  this.handlers.onSelect?.(id);
  }
  pinchState(){const [a,b]=[...this.pointerMap.values()];return b?{distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null}
@@ -367,7 +373,8 @@ export class StudioScene {
  }
  if(this.gesture==='orbit'||this.gesture==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;if(this.gesture==='orbit')this.controls.orbit(dx,dy);else this.controls.pan(dx,dy);return}
  if(!this.drag||e.pointerId!==this.drag.pointerId||this.pointerMap.size>1)return;
- let o=this.objects.get(this.drag.id);if(!o)return;this.coords(e);const p=new THREE.Vector3();if(!this.ray.ray.intersectPlane(this.drag.plane,p))return;
+ let o=this.objects.get(this.drag.id);if(!o)return;this.coords(e);const p=floorPointer(new THREE.Raycaster(),this.camera,this.ndc,this.drag.floorOffset);
+ if(isWallMount(BY_ID[this.drag.current.asset]))this.ray.ray.intersectPlane(this.drag.plane,p);
  if(Math.hypot(e.clientX-this.drag.clientX,e.clientY-this.drag.clientY)>(e.pointerType==='touch'?5:3))this.drag.moved=true;
  if(!this.drag.moved)return;
  this.grid.visible=this.snap;
@@ -404,8 +411,9 @@ export class StudioScene {
   }
   if(best)next=best;
   else if(item.supportId)next=item;
-  else next=movePlacement(item,p.x+this.drag.ox,p.z+this.drag.oz,this.itemData,this.snap,this.allowOverlap);
- }else next=movePlacement(item,p.x+this.drag.ox,p.z+this.drag.oz,this.itemData,this.snap,this.allowOverlap);
+  else next=dragPlacement(item,p.x,p.z,this.itemData,this.snap,this.allowOverlap);
+ }else next=dragPlacement(item,p.x,p.z,this.itemData,this.snap,this.allowOverlap);
+ if(next===item||next.x===item.x&&next.y===item.y&&next.z===item.z&&next.wall===item.wall&&next.supportId===item.supportId&&next.rotation===item.rotation)return;
  this.drag.current=next;this.shadowDirty=true;
  const previewItems=this.itemData.map(i=>i.id===next.id?next:i.supportId===next.id?followSurface(i,next):i);
  const changed=a.type==='rug'?previewItems:previewItems.filter(q=>q.id===next.id||q.supportId===next.id);
@@ -416,6 +424,8 @@ export class StudioScene {
  }
  cancelDrag(release=true){const d=this.drag;if(!d)return;this.drag=null;this.grid.visible=false;this.setItems(this.itemData);this.controls.enabled=true;if(release){this.pointerMap.delete(d.pointerId);try{this.renderer.domElement.releasePointerCapture(d.pointerId)}catch{}}}
  onUp(e,unexpected=false){
+ const prev=this.pointerMap.get(e.pointerId);
+ if(!unexpected&&e.type==='pointerup'&&prev&&this.drag?.pointerId===e.pointerId&&(prev.x!==e.clientX||prev.y!==e.clientY))this.onMove(e);
  this.dirty=true;const was=this.pointerMap.delete(e.pointerId);if(!was&&!this.drag)return;
  if(e.cancelable)e.preventDefault();e.stopImmediatePropagation?.();
  if(this.drag?.pointerId===e.pointerId){
@@ -427,13 +437,15 @@ export class StudioScene {
  }
  onKey(e){if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;if(this.cameraMode==='walk'&&['w','a','s','d'].includes(e.key.toLowerCase())){const forward=new THREE.Vector3();this.camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));let v=e.key.toLowerCase()==='w'?forward:e.key.toLowerCase()==='s'?forward.multiplyScalar(-1):e.key.toLowerCase()==='a'?right.multiplyScalar(-1):right;v.multiplyScalar(.09);this.camera.position.add(v);this.controls.target.add(v);this.controls.update();this.dirty=true}}
  refreshHero(id){if(!this.itemData.some(i=>i.asset===id))return;if(this.drag){this.pendingHero=true;return}this.setItems(this.itemData)}
- animate(){if(this.pendingHero&&!this.drag){this.pendingHero=false;this.setItems(this.itemData)}requestAnimationFrame(()=>this.animate());if(this.dirty){this.renderFrame();this.dirty=false}}
+ animate(){
+ if(this.drag?.sample){const sample=this.drag.sample;this.drag.sample=null;this.onMove(sample)}
+ if(this.pendingHero&&!this.drag){this.pendingHero=false;this.setItems(this.itemData)}requestAnimationFrame(()=>this.animate());if(this.dirty){this.renderFrame();this.dirty=false}}
 }
-export function createThumbnailRenderer(){
- let renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});renderer.setSize(256,220);renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.outputColorSpace=THREE.SRGBColorSpace;
- let scene=new THREE.Scene();scene.background=new THREE.Color('#efede8');try{scene.environment=createDaylightEnvironment(renderer).texture;scene.environmentIntensity=.6}catch{}scene.add(new THREE.HemisphereLight('#fff8ed','#c5c0b5',1.05));let light=new THREE.DirectionalLight('#fff3dc',3.2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.camera.left=-3;light.shadow.camera.right=3;light.shadow.camera.top=3;light.shadow.camera.bottom=-3;light.shadow.normalBias=.04;scene.add(light);let fill=new THREE.DirectionalLight('#e1e6ee',1.2);fill.position.set(-4,2,-2);scene.add(fill);
+export function createThumbnailRenderer(compact=false){
+ let renderer=new THREE.WebGLRenderer({antialias:!compact,alpha:false,preserveDrawingBuffer:true});renderer.setSize(compact?160:256,compact?138:220);renderer.setPixelRatio(1);renderer.shadowMap.enabled=!compact;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.outputColorSpace=THREE.SRGBColorSpace;
+ let scene=new THREE.Scene();scene.background=new THREE.Color('#efede8');try{if(!compact)scene.environment=createDaylightEnvironment(renderer).texture;scene.environmentIntensity=.6}catch{}scene.add(new THREE.HemisphereLight('#fff8ed','#c5c0b5',1.05));let light=new THREE.DirectionalLight('#fff3dc',3.2);light.position.set(3,5,4);light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.camera.left=-3;light.shadow.camera.right=3;light.shadow.camera.top=3;light.shadow.camera.bottom=-3;light.shadow.normalBias=.04;scene.add(light);let fill=new THREE.DirectionalLight('#e1e6ee',1.2);fill.position.set(-4,2,-2);scene.add(fill);
  let plane=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({color:'#9b998f',opacity:.22}));plane.rotation.x=-Math.PI/2;plane.position.y=-.012;plane.receiveShadow=true;scene.add(plane);
  let camera=new THREE.OrthographicCamera(-1.8,1.8,1.55,-1.55,.1,30);
- function thumbnail(a,color=a.color){let model=makeDisplayAsset(a,color);setShadows(model);scene.add(model);let size=new THREE.Box3().setFromObject(model);let center=size.getCenter(new THREE.Vector3()),dims=size.getSize(new THREE.Vector3());let scale=Math.max(dims.x,dims.y)*.76+Math.min(dims.z,dims.x)*.19;camera.left=-scale;camera.right=scale;camera.top=scale*.86;camera.bottom=-scale*.86;camera.position.copy(center).add(new THREE.Vector3(3.3,2.2,4.6));camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);let img=renderer.domElement.toDataURL('image/webp',.85);scene.remove(model);return img;}
+ function thumbnail(a,color=a.color){let model=makeDisplayAsset(a,color,!compact);setShadows(model);scene.add(model);let size=new THREE.Box3().setFromObject(model);let center=size.getCenter(new THREE.Vector3()),dims=size.getSize(new THREE.Vector3());let scale=Math.max(dims.x,dims.y)*.76+Math.min(dims.z,dims.x)*.19;camera.left=-scale;camera.right=scale;camera.top=scale*.86;camera.bottom=-scale*.86;camera.position.copy(center).add(new THREE.Vector3(3.3,2.2,4.6));camera.lookAt(center);camera.updateProjectionMatrix();renderer.render(scene,camera);let img=renderer.domElement.toDataURL('image/webp',.85);scene.remove(model);return img;}
  return {thumbnail,dispose:()=>renderer.dispose()};
 }

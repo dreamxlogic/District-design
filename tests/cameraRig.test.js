@@ -24,3 +24,12 @@ test('overhead zoom accommodates detail and cannot become infinite',()=>{
  for(let i=0;i<40;i++)rig.zoom(1.22);assert.equal(camera.zoom,6);
  cameraZoom(camera,0.001,'overhead');assert.equal(camera.zoom,.65);
 });
+test('eye-height grabs remain anchored and above-horizon drags reach the far wall',async()=>{
+ const {floorPointer}=await import('../src/cameraRig.js'),T=await import('three');
+ const cam=new T.PerspectiveCamera(60,1,.05,100);
+ cam.position.set(0,1.5,3);cam.lookAt(0,1.5,0);cam.updateMatrixWorld();
+ const anchor=new T.Vector3(0,0,0).project(cam);
+ const p=y=>floorPointer(new T.Raycaster(),cam,new T.Vector2(0,y),new T.Vector2(0,anchor.y));
+ assert.ok(Math.abs(p(0).z)<1e-6);
+ assert.ok(p(1).z<-3.5);
+});

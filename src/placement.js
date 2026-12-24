@@ -120,3 +120,47 @@ export function movePlacement(item,x,z,items,snap,allowOverlap){
   }
   return last;
 }
+
+// Continuous separating-axis test for a fixed orientation moving along a
+// segment. Test partitions even when no pointer event lands inside one.
+function crosses(a,b,dx,dz){
+ if(a.maxY<=b.minY+EPS||b.maxY<=a.minY+EPS)return false;
+ let enter=0,exit=1;
+ for(const axis of [a.u,a.v,b.u,b.v]){
+  const radius=a.hx*Math.abs(dot(a.u,axis))+a.hz*Math.abs(dot(a.v,axis))
+   +b.hx*Math.abs(dot(b.u,axis))+b.hz*Math.abs(dot(b.v,axis))-EPS;
+  const start=(a.x-b.x)*axis[0]+(a.z-b.z)*axis[1],rate=dx*axis[0]+dz*axis[1];
+  if(Math.abs(rate)<1e-9){if(Math.abs(start)>=radius)return false;continue}
+  const l=(-radius-start)/rate,r=(radius-start)/rate;
+  enter=Math.max(enter,Math.min(l,r));exit=Math.min(exit,Math.max(l,r));
+  if(enter>=exit)return false;
+ }
+ return true;
+}
+
+// A pointer carries loose furniture over other pieces. Keyboard nudges and
+// structural edits keep the original sliding behaviour.
+export function dragPlacement(item,x,z,items,snap,allowOverlap){
+ if(architecture(BY_ID[item.asset]))return movePlacement(item,x,z,items,snap,allowOverlap);
+ const target=fitRoom({...item,x,z},snap);
+ const group=[item,...items.filter(i=>i.supportId===item.id).map(i=>followSurface(i,item))];
+ const fixed=items.filter(i=>i.id!==item.id&&i.supportId!==item.id);
+ const barriers=fixed.filter(i=>architecture(BY_ID[i.asset])).map(footprint);
+ const moving=group.map(footprint);
+ function clear(q){
+  for(const a of moving)for(const b of barriers){
+   if(!intersects(a,b,0)&&crosses(a,b,q.x-item.x,q.z-item.z))return false;
+  }
+  return group.every(i=>!obstruction(i===item?q:followSurface(i,q),fixed,allowOverlap));
+ }
+ if(clear(target))return target;
+ // Search from the requested endpoint, including after a skipped frame.
+ const dx=target.x-item.x,dz=target.z-item.z;
+ const count=Math.ceil(Math.hypot(dx,dz)/(snap?GRID*.5:.065));
+ for(let n=1;n<count;n++){
+  const q=fitRoom({...item,x:target.x-dx*n/count,z:target.z-dz*n/count},snap);
+  if(clear(q))return q;
+ }
+ for(const q of [{...target,x:item.x},{...target,z:item.z}])if(clear(q))return q;
+ return item;
+}

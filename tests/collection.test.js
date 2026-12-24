@@ -18,11 +18,22 @@ test('table accessories follow the correct level after rotation',()=>{
  }
 });
 test('private pack meshes fit their envelopes and supported items touch real surfaces',{skip:!process.env.RIVERSIDE},async()=>{
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){}})})};
+ T.TextureLoader.prototype.load=()=>new T.Texture();
  globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1});
  const data=await readFile(process.env.RIVERSIDE);
  await loadRiverside(data.buffer.slice(data.byteOffset,data.byteOffset+data.length));
  for(const asset of privateIds){
   const model=makeDisplayAsset(BY_ID[asset]);
+  const mesh=model.children[0].children[0];
+  const {StudioScene}=await import('../src/scene.js');StudioScene.prototype.lightShade.call({lampsOn:true},model);
+  assert.ok(mesh.geometry.attributes.uv1);
+  assert.equal(mesh.geometry.groups.length,asset==='pebble'?1:2);
+  for(const mat of mesh.material){
+   assert.ok(mat.map&&mat.isMeshPhysicalMaterial&&mat.vertexColors);
+   assert.equal(mat.normalMap.channel,1);
+   assert.ok(mat.roughnessMap);
+  }
   const b=new T.Box3().setFromObject(model,true);
   assert.ok(model.userData.hero&&Math.abs(b.min.y)<.0001&&Math.abs(b.max.y-BY_ID[asset].h)<.0001);
   const parent={asset,id:'t',x:0,y:0,z:0};

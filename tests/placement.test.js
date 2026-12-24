@@ -195,3 +195,13 @@ test('pillow positions respect the integrated scatter pillows and narrow barrel 
   if(id==='vale')assert.ok(Math.abs(p.supportU)<=.038);
  }
 });
+test('one drag can carry a chair over a sofa but cannot land on it or cross a partition',()=>{
+ const chair=item('linden',-3,0),sofa=item('selene',0,0),wall=item('glassdiv',1.8,0,Math.PI/2);
+ for(const snap of [true,false]){
+  const end=P.dragPlacement(chair,3,0,[chair,sofa],snap,false);
+  assert.equal(end.x,3);
+  const blocked=P.dragPlacement(chair,0,0,[chair,sofa],snap,false);
+  assert.equal(P.obstruction(blocked,[sofa]),null);
+  assert.ok(P.dragPlacement(chair,3,0,[chair,sofa,wall],snap,true).x<1.8);
+ }
+});

@@ -1,3 +1,5 @@
+import {prepareSurfaces,finishImport} from './importSurfaces.js';
+import {modelFiles,lightSession} from './playMode.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { accelerateModel } from './meshContact.js';
@@ -20,7 +22,7 @@ export function heroParts(id){return SOFT_MODEL_PARTS[id] || (id==='havenplant'?
 export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
-    const chunks=await Promise.all(heroParts(id).map(async file=>{
+    const chunks=await Promise.all(modelFiles(id,heroParts(id)).map(async file=>{
       const response=await fetch(base+'models/'+file+'?v=515');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
@@ -39,6 +41,11 @@ export function requestHero(id){
 }
 export function heroLoaded(id){return models.has(id)}
 function roleMaterial(role,color,original,a){
+  if(role.startsWith('import_')){
+    const key=original.uuid+'|'+color;
+    if(!scanMaterials.has(key))scanMaterials.set(key,finishImport(original,a,color,lightSession));
+    return scanMaterials.get(key);
+  }
   if(role.startsWith('scan_')){
     if(role.startsWith('scan_fixed_'))return original;
     const cacheKey=original.uuid+'|'+color; if(scanMaterials.has(cacheKey))return scanMaterials.get(cacheKey);
@@ -51,7 +58,7 @@ function roleMaterial(role,color,original,a){
     }
     scanMaterials.set(cacheKey,result);return result;
   }
-  const detailed=!!SOFT_MODEL_PARTS[a.id];
+  const detailed=!!SOFT_MODEL_PARTS[a.id]&&!(lightSession&&['sonoma','aline'].includes(a.id));
   switch(role){
     case 'tint_fabric':return surfaceMaterial(color,'linen',detailed?.62:4,detailed?.62:4,.70);
     case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
@@ -88,15 +95,15 @@ export function normalizeHero(root,a){
   wrapper.updateMatrixWorld(true);
   return wrapper;
 }
-export function makeDisplayAsset(a,color=a.color){
+export function makeDisplayAsset(a,color=a.color,request=true){
   const template=models.get(a.id);
-  if(!template){requestHero(a.id);return makeAsset(a,color)}
+  if(!template){if(request)requestHero(a.id);return makeAsset(a,color)}
   const copy=template.clone(true);
   copy.traverse(o=>{
     if(!o.isMesh)return;
     const replace=m=>{
       const base=roleMaterial(m.name,color,m,a);
-      if(!o.geometry.attributes.color)return base;
+      if(!o.geometry.attributes.color||base.vertexColors)return base;
       const key='vertex|'+base.uuid;
       if(!scanMaterials.has(key)){const mat=base.clone();mat.vertexColors=true;scanMaterials.set(key,mat)}
       return scanMaterials.get(key);
@@ -121,6 +128,7 @@ export async function loadRiverside(bytes){
  const parts=privateIds.map(id=>{
   const obj=pack.scene.getObjectByName(id);
   if(!obj?.isMesh)throw Error('Incomplete collection');
+  prepareSurfaces(obj,id);
   const group=new THREE.Group();obj.position.set(0,0,0);group.add(obj);
   accelerateModel(group);return group;
  });
