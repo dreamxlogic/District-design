@@ -128,3 +128,8 @@ The bundled three.js library is distributed under the MIT license; its copyright
 - Adjusted loose cushions, separately sculpted shade interiors and rims, ceramic lamp forms and layered book covers/page edges.
 - Optional detailed ray-traced stills (up to 96 samples on supported GPUs); opaque output, edge-aware still filtering, and early empty-image detection. Unsupported GPUs automatically use the labeled high-quality editor capture.
 - 26 automated regression tests cover camera, model decoding, room boundaries, placement, real mesh contact, texture provenance and quality settings.
+
+## 0.5 alpha 5 — final graphics checkpoint
+- Ultra samples the angular extent of sunlight with separate shadow maps, producing a softer penumbra without losing individual contact details.
+- Edge-aware antialiasing preserves the fine material textures while improving silhouettes at viewport resolution.
+- Dragging only updates affected objects and their supported accessories unless a rug moves.

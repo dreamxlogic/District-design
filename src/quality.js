@@ -71,8 +71,22 @@ const compositeFragment=depthCommon+`
  uniform sampler2D colorTexture;
  uniform sampler2D aoTexture;
  uniform vec2 aoResolution;
+ float luminance(vec3 c){return dot(c,vec3(.299,.587,.114));}
+ vec3 antiAlias(vec2 uv){
+   vec2 px=1./resolution;
+   vec3 c=texture2D(colorTexture,uv).rgb;
+   float M=luminance(c),NW=luminance(texture2D(colorTexture,uv+vec2(-1.,1.)*px).rgb),NE=luminance(texture2D(colorTexture,uv+px).rgb);
+   float SW=luminance(texture2D(colorTexture,uv-px).rgb),SE=luminance(texture2D(colorTexture,uv+vec2(1.,-1.)*px).rgb);
+   float low=min(M,min(min(NW,NE),min(SW,SE))),high=max(M,max(max(NW,NE),max(SW,SE)));
+   if(high-low<max(.026,high*.12))return c;
+   vec2 dir=vec2(-((NW+NE)-(SW+SE)),(NW+SW)-(NE+SE));
+   float reduce=max((NW+NE+SW+SE)*.03125,.0078);
+   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),vec2(-3.0),vec2(3.0))*px;
+   vec3 a=.5*(texture2D(colorTexture,uv+dir*(1./3.-.5)).rgb+texture2D(colorTexture,uv+dir*(2./3.-.5)).rgb);
+   return mix(c,a,.82);
+ }
  void main(){
-   vec3 color=texture2D(colorTexture,vUv).rgb;
+   vec3 color=antiAlias(vUv);
    if(texture2D(depthTexture,vUv).r<.99995){
      float z=positionAt(vUv).z;
      float sum=0.,weight=0.;
