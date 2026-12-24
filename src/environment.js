@@ -1,4 +1,14 @@
 import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+
+const BASE=import.meta.env?.BASE_URL || './';
+// Real, CC0 HDR photographic radiance and a high-resolution rooftop photo.
+export function loadPhotographicEnvironment(){
+ const lighting=new HDRLoader().loadAsync(BASE+'scans/studio-light.hdr?v=04').then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;return t});
+ const backdrop=new THREE.TextureLoader().loadAsync(BASE+'scans/city-panorama.jpg?v=04').then(t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;return t});
+ return {lighting,backdrop};
+}
+
 const v=new THREE.Vector3();
 const dummy=new THREE.Object3D();
 function rng(seed){return()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)}
@@ -69,6 +79,8 @@ export function makeCityExterior(scene){
  }
  batch(group,new THREE.CylinderGeometry(.80,1,1,7),material('#716149'),trunks);
  const foliage=batch(group,new THREE.IcosahedronGeometry(1,0),material('#fff',.98),leaves);
+ // Preserve the procedural landscape as a loading/offline fallback.
+ group.userData.fallbackScenery=[...group.children];
  // A slim dark balcony rail just beyond the back glazing, with physical spacing.
  const rail=[];
  for(let i=0;i<19;i++)rail.push({p:[-4.5+i*.5,.55,-4.43],s:[.042,1.1,.042]});

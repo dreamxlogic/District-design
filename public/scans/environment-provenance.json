@@ -1,0 +1,22 @@
+[
+  {
+    "id": "homecoming_center_rooftop",
+    "local": "city-panorama.jpg",
+    "source": "https://polyhaven.com/a/homecoming_center_rooftop",
+    "license": "CC0-1.0",
+    "original": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/homecoming_center_rooftop.jpg",
+      "md5": "29e1136fd1d379716d09b8e1e81fd7b8"
+    }
+  },
+  {
+    "id": "brown_photostudio_04",
+    "local": "studio-light.hdr",
+    "source": "https://polyhaven.com/a/brown_photostudio_04",
+    "license": "CC0-1.0",
+    "original": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/brown_photostudio_04_1k.hdr",
+      "md5": "792fd5d91f9df0ece2c6fa6fe5b9bbb8"
+    }
+  }
+]
