@@ -69,7 +69,17 @@ export class StudioScene {
  // continuous surface prevents repetitive seams and hundreds of floor draw calls.
  this.floorSurface=new THREE.Mesh(new THREE.PlaneGeometry(w,d),surfaceMaterial('#b89472','floor',w/1.7,d/1.7,.66));
  this.floorSurface.rotation.x=-Math.PI/2;this.floorSurface.position.y=.001;this.floorSurface.receiveShadow=true;this.floorGroup.add(this.floorSurface);
- this.ceiling=box(this.arch,w,.12,d,mat('#f1eee7'),0,h+.065,0);this.ceiling.castShadow=true;this.ceiling.receiveShadow=true;
+ this.ceiling=box(this.arch,w,.12,d,surfaceMaterial('#c8b9a6','plaster',4,4,.055),0,h+.065,0);this.ceiling.castShadow=true;this.ceiling.receiveShadow=true;
+ // Recessed pairs with a shadow gap, brushed trim and a warm diffuser.
+ this.downlight=new THREE.MeshStandardMaterial({color:'#e4d6bc',emissive:'#ffdc9a',emissiveIntensity:1.6});
+ const rim=new THREE.CylinderGeometry(.053,.053,.009,40);
+ const cavity=new THREE.CylinderGeometry(.042,.042,.011,40);
+ const lens=new THREE.CylinderGeometry(.027,.027,.013,40);
+ for(const x of [-2.4,.4,3.2])for(const z of [-2.15,.85])for(const shift of [-.115,.115]){
+  for(const [geo,m] of [[rim,mat('#ab9b80','metal')],[cavity,mat('#372e21')],[lens,this.downlight]]){
+   const part=new THREE.Mesh(geo,m);part.position.set(x+shift,-.061,z);this.ceiling.add(part);
+  }
+ }
  this.trim=[];this.wallMaterials={};this.openingKey=null;
  for(const [name,def] of Object.entries(WALLS)){
   const group=new THREE.Group();group.position.set(def.x,0,def.z);group.rotation.y=def.angle;group.userData.surface=name;this.arch.add(group);this.walls.set(name,group);
@@ -198,7 +208,7 @@ export class StudioScene {
  if(mode==='overhead'){camera.position.set(0,14,.001);camera.up.set(0,0,-1)}
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
- }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(-.98,1.15,3.22)}
+ }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(-1.05,1.32,3.23)}
  this.camera=camera;this.controls=new CameraRig(camera,mode,()=>this.container.clientHeight,()=>{this.dirty=true});this.controls.update();this.resize();
  this.applyWallVisibility();this.outside.visible=mode==='walk';this.ceiling.visible=mode==='walk';this.applyBackdrop();
  if(!initial)this.handlers.onCamera?.(mode)
@@ -219,13 +229,13 @@ export class StudioScene {
   this.sun.intensity=total/n;for(const l of this.sunTaps)l.intensity=n>1?total/n:0;
  }
  lightShade(obj){
-  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.46:0});
+  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.72:0});
  }
  setTime(value,lamps=true){
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
   this.updateSunWeights();this.ambient.intensity=.11+f*.15;this.fill.intensity=.08+f*.12;
   this.scene.environmentIntensity=this.photographicLight?.12+f*.32:.16+f*.34;
-  this.lampsOn=lamps;
+  this.lampsOn=lamps;this.downlight.emissiveIntensity=lamps?1.65:0;
   for(const obj of this.objects.values())this.lightShade(obj);this.warmLight.intensity=0;
   for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;
   for(const light of this.windowLights.values())light.intensity=.05+f*3.9;
@@ -268,7 +278,7 @@ export class StudioScene {
  this.selectedId=id;this.dirty=true;this.applyWallVisibility();
  if(this.selectedHelper){this.scene.remove(this.selectedHelper);this.selectedHelper.geometry.dispose();this.selectedHelper.material.dispose();this.selectedHelper=null;}
  const obj=this.objects.get(id);if(!obj)return;
- this.selectedHelper=new THREE.BoxHelper(obj,'#a5c57c');this.selectedHelper.material.depthTest=false;this.selectedHelper.material.transparent=true;this.selectedHelper.material.opacity=.92;this.selectedHelper.renderOrder=99;this.scene.add(this.selectedHelper)
+ this.selectedHelper=new THREE.BoxHelper(obj,'#a5c57c');this.selectedHelper.material.depthTest=false;this.selectedHelper.material.transparent=true;this.selectedHelper.material.opacity=.58;this.selectedHelper.renderOrder=99;this.scene.add(this.selectedHelper)
  }
  coords(e){const r=this.renderer.domElement.getBoundingClientRect();this.ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);this.camera.updateMatrixWorld(true);this.root.updateMatrixWorld(true);this.ray.setFromCamera(this.ndc,this.camera)}
  pick(e){

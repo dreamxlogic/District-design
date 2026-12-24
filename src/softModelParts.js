@@ -6,7 +6,8 @@ export const SOFT_MODEL_PARTS={
     "sonoma_detail.glb.gz.part2",
     "sonoma_detail.glb.gz.part3",
     "sonoma_detail.glb.gz.part4",
-    "sonoma_detail.glb.gz.part5"
+    "sonoma_detail.glb.gz.part5",
+    "sonoma_detail.glb.gz.part6"
   ],
   "aline": [
     "aline_detail.glb.gz.part0",

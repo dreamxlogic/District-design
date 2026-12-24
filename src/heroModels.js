@@ -21,7 +21,7 @@ export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=056');
+      const response=await fetch(base+'models/'+file+'?v=511');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));
@@ -55,7 +55,7 @@ function roleMaterial(role,color,original,a){
   switch(role){
     case 'tint_fabric':return surfaceMaterial(color,'linen',detailed?1:4,detailed?1:4,.70);
     case 'tint_leather':return surfaceMaterial(color,'leather',3,3,.48);
-    case 'tint_wood':return surfaceMaterial(color,'wood',1,1,.42,Math.PI/2);
+    case 'tint_wood':return surfaceMaterial(color,'wood',a.id==='archer'?1.8:1,a.id==='archer'?1.8:1,.27,Math.PI/2);
     case 'frame_walnut':return surfaceMaterial('#795133','wood',1,2,.36,Math.PI/2);
     case 'tint_rug':return surfaceMaterial(color,'wool',a.w*.58,a.d*.58,.84);
     case 'cream_knit':return surfaceMaterial('#c6ad8c','knit',detailed?1:1.2,detailed?1:1.2,1.05);
@@ -64,7 +64,7 @@ function roleMaterial(role,color,original,a){
     case 'fabric_welt':return surfaceMaterial(new THREE.Color(color).multiplyScalar(.78).getStyle(),'linen',1,1,.45);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);
-    case 'tint_leaf':return new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.77});
+    case 'tint_leaf':return new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color).multiplyScalar(.25),side:THREE.DoubleSide,roughness:.55});
     case 'leaf_light':return new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color('#b3b67b'),.35),side:THREE.DoubleSide,roughness:.78});
     case 'tint_metal':return new THREE.MeshStandardMaterial({color:0xb49b68,metalness:.72,roughness:.36});
     default:return original;

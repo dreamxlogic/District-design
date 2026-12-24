@@ -164,3 +164,7 @@ test('actual mesh contact locates the support surface instead of using only nomi
  top.position.y=.355;group.add(top);group.updateMatrixWorld(true);accelerateModel(group);
  assert.ok(Math.abs(meshContactY(p,[parent,p],new Map([[parent.id,group]]))-.405)<.0001);
 });
+test('Riverside furniture clears neighbouring solids before any user edits',()=>{
+ const room=DEFAULT_ITEMS.filter(i=>i.y===0);
+ for(const item of room)assert.equal(P.obstruction(item,room),null,item.asset);
+});

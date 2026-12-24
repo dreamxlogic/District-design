@@ -378,13 +378,13 @@ export function makeAsset(a,colour=a.color){
  const vertices=[],indices=[],uvs=[],nx=152,ny=90;
  const folds=a.id==='sheer'?5.6:7.3;
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const u=i/nx,v=j/ny,theta=u*Math.PI*folds*2+.15*Math.sin(v*5+u*4);
+  const u=i/nx,v=j/ny,theta=u*Math.PI*folds*2+.38*Math.sin(v*4+u*5)+.42*Math.sin(u*15)+.12*Math.sin(u*27+v*8);
   // Gathered header relaxes under gravity, with varying pleat widths and
   // folds that become broader near the heavier sewn hem.
   const fold=Math.sin(theta)+.21*Math.sin(theta*2+.7)+.09*Math.sin(theta*3-v*2);
   const hem=Math.sin(theta+.65)*.011,amp=.056*(.89+.20*Math.sin(v*2.6)+.13*(1-v));
-  const x=(u-.5)*w*(1+.025*(1-v))+.005*Math.sin(v*6+u*11)*(1-v);
-  const y=h*v+hem*(1-v)**4;
+  const x=(u-.5)*w*(1+.078*(1-v))+.012*Math.sin(v*6+u*11)*(1-v);
+  const y=h*v+hem*(1-v)**4-(a.id==="sheer"?.023:0)*(1-v);
   const z=amp*fold+.013*Math.sin(v*Math.PI*2+u*3)+.003*Math.sin(u*80+v*6)*Math.exp(-13*(1-v));
   vertices.push(x,y,z);uvs.push(u*w/.28,v*h/.28);
  }
@@ -414,11 +414,11 @@ export function makeAsset(a,colour=a.color){
 }
 export const DEFAULT_ITEMS=[
  {id:'s1',asset:'sonoma',x:-1.03,z:-1.72,y:0,rotation:0,color:'#e4ddce'},
- {id:'s2',asset:'linden',x:1.83,z:-.68,y:0,rotation:-.6,color:'#915734'},
+ {id:'s2',asset:'linden',x:1.65,z:-.68,y:0,rotation:-1.02,color:'#915734'},
  {id:'s3',asset:'archer',x:-.60,z:.32,y:0,rotation:0,color:'#69462d'},
  {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
- {id:'s5',asset:'olive',x:2.34,z:-2.04,y:0,rotation:0,color:'#657050'},
- {id:'s6',asset:'arc',x:1.18,z:-2.43,y:0,rotation:.98,color:'#34332d'},
+ {id:'s5',asset:'olive',x:2.52,z:-2.12,y:0,rotation:0,color:'#657050'},
+ {id:'s6',asset:'arc',x:1.33,z:-2.36,y:0,rotation:.6,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
  {id:'s9',asset:'bloom',x:-.72,z:.17,y:.43,rotation:0,color:'#e7dfc4'},

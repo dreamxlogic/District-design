@@ -10,6 +10,8 @@ from mathutils.bvhtree import BVHTree
 import bpy
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
 # Import the existing helper functions without triggering its batch.
+targets=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+sys.argv=sys.argv[:sys.argv.index("--")] if "--" in sys.argv else sys.argv
 sys.argv.extend(['--','__helpers_only__'])
 import build_models as bm
 OUT=bm.OUT
@@ -82,7 +84,7 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
         crease=-.018*exp(-((u+.50+.22*v)*9)**2)*exp(-((v+.63)*3.8)**2)
         # Narrow diagonal folds at two different tension points and upper seam.
         crease+=-.009*exp(-((u-.53+.20*v)*11)**2)*exp(-((v+.52)*4.7)**2)
-        ripple+=.006*exp(-((v-.83)*7)**2)*sin(u*38+seed)*max(0,1-u*u)
+        ripple+=.003*exp(-((v-.83)*7)**2)*sin(u*26+seed+sin(u*8))*max(0,1-u*u)
         y=side*max(.0005,.007+(depth/2-.007)*puff+(ripple+crease)*(.58 if elongated else 1))
         if v<-.72:y*=1+.09*exp(-((v+.85)*7)**2)
         z+=.004*(1-u*u)*bottom # compressed base with seam held at the seat
@@ -120,19 +122,33 @@ def pillow(name,w,h,depth,mat,base=0,center=(0,0),lean=-.20,roll=0,seed=1,standa
 def throw(cx,front=-.82,top=.49):
     # Continuous cloth follows the chaise contour, with genuine folded geometry
     # and the hem contacting the floor rather than suspended in space.
-    profile=[(.17,top+.010),(-.04,top+.012),(-.25,top+.015),(-.47,top+.016),(-.67,top+.009),(front+.025,top-.014),(front-.016,top-.073),(front-.025,top-.17),(front-.028,top-.28),(front-.029,.11),(front-.04,.025)]
-    N=64;L=70;vs=[];fs=[];uv=[]
-    for j in range(L+1):
-        t=j/L;seg=min(len(profile)-2,int(t*(len(profile)-1)));f=t*(len(profile)-1)-seg
+    profile=[(.16,top+.008),(-.06,top+.01),(-.29,top+.014),(-.54,top+.014),(-.671,top+.011),(-.73,top-.018),(-.759,top-.075),(-.77,.34),(-.778,.21),(-.79,.095),(-.809,.041),(-.845,.016),(-.886,.027),(-.928,.008)]
+    N=96;L=104;vs=[];fs=[];uv=[]
+    def drape(u,t,offset=0):
+        seg=min(len(profile)-2,int(t*(len(profile)-1)));f=t*(len(profile)-1)-seg
         y=profile[seg][0]*(1-f)+profile[seg+1][0]*f;z=profile[seg][1]*(1-f)+profile[seg+1][1]*f
+        turn=min(1,max(0,(t-.30)*8))*min(1,max(0,(.93-t)*9))
+        pool=max(0,(t-.69)/.31)
+        phase=u+.062*sin(t*5.1+u*3)+.019*sin(u*8-t*4)+.034*pool*sin(12*u)
+        wave=.52+.30*sin(phase*8*pi)+.18*sin(phase*13*pi+t*5)+.09*cos(phase*23*pi-t*4)
+        rise=offset+.004+(.04+.025*turn)*wave+.008*sin(phase*36*pi)
+        x=cx+(u-.5)*(.49+.105*pool+.068*cos(t*5))+.088*sin(t*4.6)
+        y-=turn*rise+pool*(.022*sin(u*11)+.018*cos(u*24))
+        z+=rise*(1-turn)*(1-.88*pool)+pool*.011*sin(u*27+t*33)
+        return (x,y,max(.006,z))
+    for j in range(L+1):
         for i in range(N+1):
-            u=i/N;wave=(sin(u*8*pi+t*2.4)+.4*sin(u*14*pi-t*4)+.32*sin(u*21*pi+t*5))
-            amp=.011+.014*max(0,t-.48)
-            # Draped cross-folds; top is held just above the cushion, hem is heavy.
-            x=cx+(u-.5)*(.57+.035*sin(t*3))+.027*sin(t*4)
-            qz=max(.017,z+amp*wave*(1-.3*t))
-            qy=y+(.009+.029*t)*wave*max(0,(t-.40)*1.6)
-            vs.append((x,qy,qz));uv.append((u*2.3,t*4.1))
+            u=i/N;t=j/L
+            vs.append(drape(u,t));uv.append((u*.95,t*2.5))
+    # Paired cables follow the underlying curved surface through each fold.
+    for k in range(8):
+        for side in [-1,1]:
+            pts=[]
+            for j in range(209):
+                t=j/208;angle=t*37*pi+k*.62
+                u=(k+.5)/8+side*.018*sin(angle)
+                pts.append(drape(u,t,.006+.003*side*cos(angle)))
+            bm.cord('Twisted cotton yarn',pts,.0047,'cream_knit',False,1)
     for j in range(L):
         for i in range(N):
             k=j*(N+1)+i;fs.append((k,k+1,k+N+2,k+N+1))
@@ -142,7 +158,7 @@ def throw(cx,front=-.82,top=.49):
     for i in (0,N):bm.cord('Bound throw edge',[vs[j*(N+1)+i] for j in range(L+1)],.0028,'cream_knit',False,1)
     bm.cord('Bottom bound hem',vs[-N-1:],.0039,'cream_knit',False,2)
     for i in range(24):
-        q=Vector(vs[-N-1+round(i*N/23)]);end=q+Vector((.004*sin(i*2.2),-.025-.007*sin(i),.001))
+        q=Vector(vs[-N-1+round(i*N/23)]);end=q+Vector((.004*sin(i*2.2),-.022-.007*sin(i),-.002))
         bm.rod('Individual cotton fringe',q,end,.0016,.0011,'cream_knit',5)
 
 def sofa(sectional=True,w=3.25,d=1.65,h=.86):
@@ -191,7 +207,7 @@ def bake_ao(objects):
                 co,no,index,distance=tree.ray_cast(origin,direction,.27)
                 if distance is not None:occ+=(1-distance/.27)**.72
             # Local shadowing only: still reacts to moving external geometry.
-            factor=max(.43,1-.59*occ/n)
+            factor=max(.28,1-.82*occ/n)
             values.extend((factor,factor,factor,1))
         attr=me.color_attributes.new(name='ContactAO',type='FLOAT_COLOR',domain='POINT')
         attr.data.foreach_set('color',values);me.color_attributes.active_color=attr
@@ -222,7 +238,8 @@ def export(name,fn):
 
 requested=list(sys.argv[sys.argv.index('--')+1:]) if '--' in sys.argv else []
 # flags injected to import helpers only; all primary models are built in one pass.
-manifest={}
+manifest=json.loads((ROOT/'src/softModelParts.js').read_text().split('PARTS=')[1].strip().rstrip(';')) if targets else {}
 for name,fn in [('sonoma',lambda:sofa()),('aline',lambda:sofa(False,2.70,1.04,.93)),('scatter',standalone)]:
+    if targets and name not in targets:continue
     manifest[name]=export(name,fn)
 (ROOT/'src'/'softModelParts.js').write_text('// Generated by build_soft_furnishings.py\nexport const SOFT_MODEL_PARTS='+json.dumps(manifest,indent=2)+';\n')

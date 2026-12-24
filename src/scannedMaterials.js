@@ -34,11 +34,11 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
      const i=(x+y*size)*4,v=y*2*Math.PI/size,u=x*2*Math.PI/size;
      const cross=Math.cos(v*48+Math.sin(u*56)*1.5);
-     const angle=u*112+.19*cross+.18*Math.sin(v*6);
+     const angle=u*112+.19*cross+.36*Math.sin(v*6)+.28*Math.cos(u*9+v*4);
      if(channel==='normal'){
-      p[i]+=39*Math.sin(angle);p[i+1]+=12*cross;
+      p[i]+=20*Math.sin(angle);p[i+1]+=12*cross;
      }else{
-      const gain=.976+.10*Math.cos(angle)+.033*cross;
+      const gain=.99+.048*Math.cos(angle)+.022*cross;
       for(let c=0;c<3;c++)p[i+c]*=gain;
      }
     }
