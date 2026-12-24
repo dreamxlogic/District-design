@@ -1,3 +1,5 @@
+import {privateIds} from './heroModels.js';
+import {restorePack,importButton} from './privateCollection.js';
 import {sunKey} from './daylight.js';
 import './styles.css';
 import { CATALOG, BY_ID, FINISHES, DEFAULT_ITEMS, paletteFor, finishTexture } from './assets.js';
@@ -54,7 +56,7 @@ state.items=migrateItems(state.items,!state.architectureVersion,!stored);state.a
 let selected=state.items.find(i=>i.id==='s2')?.id||state.items.find(i=>!i.included)?.id||state.items[0]?.id||null,mode='Furnish',category='Chairs',query='',tab='item',currentFinish=null,finishColor=null,applyAll=false,selectedWall='back',history=[],future=[],leftCollapsed=false,rightCollapsed=false;
 let thumbs=new Map(),thumbQueue=new Set(),thumbRenderer=null,thumbBusy=false,toastTimer;
 const modes=[['Furnish','sofa'],['Build','build'],['Finishes','paint'],['Lighting','light'],['Decor','plant']];
-const groups={Furnish:['Sofas','Chairs','Tables','Beds','Storage'],Build:['Walls','Doors','Windows','Partitions'],Finishes:['Paint','Wallpaper','Flooring','Tile','Molding'],Lighting:['Floor lamps','Table lamps','Ceiling lights','Wall lights'],Decor:['Plants','Artwork','Rugs','Mirrors','Curtains','Accessories']};
+const groups={Furnish:['Sofas','Chairs','Tables','Beds','Storage','My collection'],Build:['Walls','Doors','Windows','Partitions'],Finishes:['Paint','Wallpaper','Flooring','Tile','Molding'],Lighting:['Floor lamps','Table lamps','Ceiling lights','Wall lights'],Decor:['Plants','Artwork','Rugs','Mirrors','Curtains','Accessories']};
 const app=document.getElementById('app');
 app.innerHTML='<main id="studio"><header class="topbar"><button class="home" id="homeBtn" aria-label="Project menu">'+icon('home')+'</button><button class="project" id="projectBtn">Riverside Apartment '+icon('chevron')+'</button><div class="divider"></div><nav class="modes" id="modes"></nav><div class="divider"></div><div class="budget"><div class="budget-label"><span id="budgetLabel">Project total</span><b id="budgetValue"></b></div><div class="bar"><div id="budgetBar"></div></div></div><div class="top-actions"><button class="icon-btn" id="undo" aria-label="Undo" title="Undo">'+icon('undo')+'</button><button class="icon-btn" id="redo" aria-label="Redo" title="Redo">'+icon('redo')+'</button></div><button class="primary" id="save">'+icon('save')+'<span>Save</span></button></header><div class="layout" id="layout"><aside class="panel catalog" id="leftPanel"><div class="panel-head"><div class="search">'+icon('search')+'<input id="catalogSearch" placeholder="Search furniture…"></div><button class="icon-btn" id="collapseLeft" title="Collapse catalog" aria-label="Collapse catalog">'+icon('left')+'</button></div><div class="categories" id="categories"></div><div id="modeTools"></div><div class="catalog-grid" id="catalog"></div></aside><section class="viewport" id="viewport"><div class="canvas-host" id="scene"></div><div class="canvas-top"><div class="floating"><button class="icon-btn" id="showLeft" title="Show/hide catalog" aria-label="Toggle catalog">'+icon('room')+'</button><div class="room-tag"><div class="status-dot"></div>Living Room</div></div><div class="floating"><button class="icon-btn" id="showRight" aria-label="Toggle details" title="Show/hide details">'+icon('filter')+'</button><button class="icon-btn" id="graphics" aria-label="Graphics and photo mode" title="Graphics and photo mode">'+icon('photo')+'</button><button class="icon-btn" id="fullView" aria-label="Toggle full workspace" title="Full workspace">'+icon('expand')+'</button></div></div><div class="canvas-tip" id="canvasTip"></div><div class="canvas-bottom"><div class="floating" id="cameraBar"></div></div></section><aside class="panel inspector" id="rightPanel"><div class="tabs" id="inspectorTabs"></div><div class="inspector-body" id="inspector"></div></aside></div></main><div class="toast" id="toast" role="status"></div><div id="modal"></div>';
 const el=id=>document.getElementById(id);
@@ -100,7 +102,10 @@ function renderCatalog(){
   el('ev').oninput=e=>{state.ev=+e.target.value;el('evValue').textContent=state.ev+' EV';scene.renderer.toneMappingExposure=1.025*2**state.ev;scene.dirty=true};
   el('blur').oninput=e=>{state.blur=scene.blur=+e.target.value;scene.dirty=true};
   el('daylight').oninput=e=>{state.time=+e.target.value;el('dayPct').textContent=state.time+'%';applyLight()};el('lamps').onchange=e=>{state.lamps=e.target.checked;applyLight()}}
- let arr=(mode==='Finishes'?FINISHES:CATALOG.filter(a=>a.mode===mode)).filter(a=>(category==='All types'||a.category===category)&&(!query||a.name.toLowerCase().includes(query.toLowerCase())));
+ if(mode==='Furnish')importButton(el('modeTools'),()=>{
+  if(mode==='Furnish'){category='My collection';query='';el('catalogSearch').value='';renderCatalog();renderInspector()}
+ },notify);
+ let arr=(mode==='Finishes'?FINISHES:CATALOG.filter(a=>a.mode===mode&&(!privateIds.includes(a.id)||heroLoaded(a.id)))).filter(a=>(category==='All types'||a.category===category||category==='My collection'&&privateIds.includes(a.id))&&(!query||a.name.toLowerCase().includes(query.toLowerCase())));
  el('catalog').innerHTML=arr.map(a=>'<button class="asset '+(mode==='Finishes'&&currentFinish?.id===a.id?'selected':'')+'" data-asset="'+a.id+'"><div class="thumb" '+(mode==='Finishes'?'':'data-thumb="'+a.id+'"')+'>'+(mode==='Finishes'?finishThumb(a):thumb(a))+'</div><div class="name">'+a.name+'</div><div class="price">'+money(a.price)+(mode==='Finishes'?' / unit':'')+'</div></button>').join('')||'<p class="empty">No items found</p>';
  el('catalog').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(mode==='Finishes'){currentFinish=FINISHES.find(f=>f.id===b.dataset.asset);finishColor=currentFinish.color;tab='item';renderCatalog();renderInspector();previewFinish()}else addItem(b.dataset.asset)});
 }
@@ -286,4 +291,8 @@ el('graphics').onclick=showGraphics;el('homeBtn').onclick=showHome;el('projectBt
 el('collapseLeft').onclick=()=>{leftCollapsed=true;collapse()};el('showLeft').onclick=()=>{leftCollapsed=!leftCollapsed;collapse()};el('showRight').onclick=()=>{rightCollapsed=!rightCollapsed;collapse()};el('fullView').onclick=()=>{let show=leftCollapsed&&rightCollapsed;leftCollapsed=rightCollapsed=!show;collapse()};
 window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}else if(e.key==='Delete')remove();else if(e.key==='ArrowLeft')nudge(-.15,0);else if(e.key==='ArrowRight')nudge(.15,0);else if(e.key==='ArrowUp')nudge(0,-.15);else if(e.key==='ArrowDown')nudge(0,.15)});
 renderHeader();renderCatalog();renderCamera();sync();
+restorePack().then(ok=>{
+ if(ok){renderCatalog();renderInspector()}
+ else if(state.items.some(i=>privateIds.includes(i.asset)))notify('Import Riverside.glb to restore your pieces');
+}).catch(()=>{if(state.items.some(i=>privateIds.includes(i.asset)))notify('Reimport Riverside.glb to restore your pieces')});
 window.__district={getState:()=>clone(state),scene};

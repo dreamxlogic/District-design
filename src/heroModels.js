@@ -108,3 +108,22 @@ export function makeDisplayAsset(a,color=a.color){
   const fitted=normalizeHero(copy,a);
   fitted.userData.hero=true;return fitted;
 }
+
+// The collection stays on the player's device. Only accept the reviewed,
+// self-contained pack, never external texture URLs from arbitrary glTF files.
+export const privateIds=['selene','rowan','pebble'];
+export async function loadRiverside(bytes){
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+ if(hex!=='d19c8b4d60bb0839ea328a7bf28e40c13dff510eb6f810c53e463fecc3c4af03')throw Error('Choose the supplied Riverside.glb collection.');
+ if(models.has('selene'))return;
+ const pack=await gltf.parseAsync(bytes,'');
+ const parts=privateIds.map(id=>{
+  const obj=pack.scene.getObjectByName(id);
+  if(!obj?.isMesh)throw Error('Incomplete collection');
+  const group=new THREE.Group();obj.position.set(0,0,0);group.add(obj);
+  accelerateModel(group);return group;
+ });
+ privateIds.forEach((id,i)=>models.set(id,parts[i]));
+ for(const id of privateIds)for(const fn of listeners)fn(id);
+}

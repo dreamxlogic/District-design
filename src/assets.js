@@ -8,6 +8,9 @@ const colors = {
  walnut:'#69462d', oak:'#ba9062', black:'#32322f', white:'#f1eee7', clay:'#b57564', blue:'#5c7880', brass:'#ad8d53'
 };
 const assets=[
+ ['selene','Furnish','Sofas','Selene Linen Sofa',2250,'sofa','linen',2.27,1.082,.964],
+ ['rowan','Furnish','Beds','Rowan Platform Bed',1980,'bed','linen',2.24,2.372,1.098],
+ ['pebble','Furnish','Tables','Pebble Tiered Table',860,'sculpturaltable','walnut',1.38,1.141,.374],
  ['linden','Furnish','Chairs','Linden Armchair',1290,'lounge','caramel',1.03,.90,1.02],
  ['vale','Furnish','Chairs','Vale Accent Chair',890,'barrel','linen',1.02,.94,.96],
  ['rivermere','Furnish','Chairs','Rivermere Lounge',760,'wovenchair','cream',.90,.90,.98],

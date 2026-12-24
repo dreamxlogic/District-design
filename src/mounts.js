@@ -15,7 +15,10 @@ const isTable=a=>['roundtable','sidetable','diningtable','desk','sideboard','scu
 const isSeat=a=>['sofa','sectional','curvedsofa','lounge','wovenchair','metalchair','barrel','tubchair','bed'].includes(a?.type);
 export const isSupport=a=>isTable(a)||isSeat(a);
 export const canSupport=(parent,child)=>child?.type==='pillow'?isSeat(parent):isTable(parent)&&isSurfaceAsset(child);
-export function supportHeight(parent,child){
+export function supportHeight(parent,child,u=0,v=0){
+ if(parent.id==='pebble')return u<-.12?.303:v<-.07?.374:.346;
+ if(parent.id==='rowan')return .75;
+ if(parent.id==='selene')return .507;
  if(child?.type!=='pillow')return parent.h;
  if(parent.id==='atelier')return .395;
  if(parent.id==='loft')return .556;
@@ -113,7 +116,9 @@ export function mountSurface(item,parent,x,z,snap=false){
    const seatHalf=p.w/2-ex-(p.type==='sectional'||p.type==='sofa'?.25:.06);
    if(seatHalf<0)return null;
    u=fit(u,-seatHalf,seatHalf,snap,GRID/2);
-   if(p.type==='bed')v=fit(v,-p.d*.16,p.d*.28,snap,GRID/2);
+   if(p.id==='selene'){u=fit(u,-.408,.365,snap,GRID/2);v=fit(v,.14,.254,snap,GRID/2)}
+   else if(p.id==='rowan')v=fit(v,.008,.112,snap,GRID/2);
+   else if(p.type==='bed')v=fit(v,-p.d*.16,p.d*.28,snap,GRID/2);
    else if(p.id==='sonoma'){
     // Integrated cushion pairs occupy the two outer seats. The throw rests
     // on the left chaise, so mounted pillows sit above it via meshContactY.
@@ -127,6 +132,13 @@ export function mountSurface(item,parent,x,z,snap=false){
    else if(p.type==='sectional')v=fit(v,-p.d*.19,-p.d*.015,snap,GRID/2);
    else v=fit(v,p.d*.04,Math.max(p.d*.04,p.d*.28-ez*.25),snap,GRID/2);
    item={...item,rotation:parent.rotation||0};
+ }else if(p.id==='pebble'){
+   // Anchors on the broad base, high disc and small intermediate step.
+   const anchors=[[-.335,-.126,.246],[.353,-.221,.203],[.105,.092,.096]];
+   const available=anchors.filter(q=>r<=q[2]);
+   if(!available.length)return null;
+   const distance=([x,z])=>Math.hypot(u-x,v-z);
+   [u,v]=available.sort((a,b)=>distance(a)-distance(b))[0];
  }else if(['roundtable','sidetable'].includes(p.type)){
    const radius=p.w/2-r-.015;if(radius<0)return null;
    if(snap){u=round(u,GRID/2);v=round(v,GRID/2)}
@@ -138,12 +150,12 @@ export function mountSurface(item,parent,x,z,snap=false){
    u=fit(u,-p.w/2+ex,p.w/2-ex,snap,GRID/2);v=fit(v,-p.d/2+ez,p.d/2-ez,snap,GRID/2);
  }
  const c=Math.cos(parent.rotation||0),s=Math.sin(parent.rotation||0);
- return {...item,supportId:parent.id,supportU:u,supportV:v,supportAngle:(item.rotation||0)-(parent.rotation||0),x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(p,a)};
+ return {...item,supportId:parent.id,supportU:u,supportV:v,supportAngle:(item.rotation||0)-(parent.rotation||0),x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(p,a,u,v)};
 }
 export function followSurface(item,parent){
  if(!parent)return {...item,supportId:null,supportU:null,supportV:null,supportAngle:null,y:0};
  const c=Math.cos(parent.rotation||0),s=Math.sin(parent.rotation||0),u=item.supportU||0,v=item.supportV||0;
- return {...item,x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(BY_ID[parent.asset],BY_ID[item.asset]),rotation:(parent.rotation||0)+(item.supportAngle??0)};
+ return {...item,x:parent.x+c*u+s*v,z:parent.z-s*u+c*v,y:(parent.y||0)+supportHeight(BY_ID[parent.asset],BY_ID[item.asset],u,v),rotation:(parent.rotation||0)+(item.supportAngle??0)};
 }
 export function detachSurface(item){return {...item,supportId:null,supportU:null,supportV:null,supportAngle:null,y:0}}
 export function reconcileSurfaces(items){

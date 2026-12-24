@@ -16,7 +16,8 @@ export function localBounds(asset){
   if(cache.has(asset.id))return cache.get(asset.id);
   // Plants may extend their foliage beyond the wall; the pot must remain inside.
   let bounds;
-  if(asset.category==='Plants')bounds={minX:-.23,maxX:.23,minZ:-.23,maxZ:.23,minY:0,maxY:.46};
+  if(['selene','rowan','pebble'].includes(asset.id))bounds={minX:-asset.w/2,maxX:asset.w/2,minY:0,maxY:asset.h,minZ:-asset.d/2,maxZ:asset.d/2};
+  else if(asset.category==='Plants')bounds={minX:-.23,maxX:.23,minZ:-.23,maxZ:.23,minY:0,maxY:.46};
   else{
     const model=makeAsset(asset);
     const b=new THREE.Box3().setFromObject(model,true);
