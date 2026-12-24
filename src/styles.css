@@ -32,3 +32,5 @@ html,body{overscroll-behavior:none}
 .photo-modal{max-width:800px;max-height:90dvh;overflow:auto}
 .captured-room{width:100%;max-height:66dvh;object-fit:contain;border-radius:9px;background:#e9e7e1}
 .photo-download{text-decoration:none}
+
+.render-canvas{background:#eae8e3;min-height:160px;display:grid;place-items:center;border-radius:10px;overflow:hidden;margin:12px 0}.render-canvas canvas{width:auto!important;height:auto!important;max-width:100%;max-height:65vh;object-fit:contain}.graphics-modal{max-height:90vh;overflow-y:auto}
