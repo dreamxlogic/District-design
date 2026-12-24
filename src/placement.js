@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { BY_ID, makeAsset } from './assets.js';
 import { HERO_IDS } from './heroModels.js';
 
-import { ROOM, GRID, isWallMount, isOpening, wallMountError, isSurfaceAsset } from './mounts.js';
+import { ROOM, GRID, isWallMount, isOpening, wallMountError, isSurfaceAsset, followSurface } from './mounts.js';
 export { ROOM, GRID };
 export const ROTATION_STEP=Math.PI/12;
 const INNER={minX:-ROOM.w/2+.12,maxX:ROOM.w/2-.08,minZ:-ROOM.d/2+.075,maxZ:ROOM.d/2-.02};
@@ -61,7 +61,8 @@ export function insideRoom(item){
   return item.x>=l.minX-EPS&&item.x<=l.maxX+EPS&&item.z>=l.minZ-EPS&&item.z<=l.maxZ+EPS;
 }
 const architecture=a=>a&&a.mode==='Build'&&a.type!=='window';
-const solid=a=>a&&a.mode==='Furnish';
+const isRug=a=>a?.type==='rug';
+const solid=a=>a&&!isRug(a)&&!isOpening(a)&&a.type!=='curtain';
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 function intersects(a,b,tolerance){
   if(a.maxY<=b.minY+EPS||b.maxY<=a.minY+EPS)return false;
@@ -82,10 +83,16 @@ export function obstruction(item,items,allowOverlap=false){
     const bAsset=BY_ID[other.asset];
     if(item.wall&&other.wall)continue;
     const wall=architecture(asset)||architecture(bAsset);
-    const props=isSurfaceAsset(asset)&&isSurfaceAsset(bAsset)&&item.supportId&&item.supportId===other.supportId;
-    if(!wall&&(allowOverlap||!props&&(!solid(asset)||!solid(bAsset))))continue;
+    // Explicitly anchored objects may meet their parent's top; their real
+    // meshes are seated on that surface. All other solid objects stay separate.
+    if(item.supportId===other.id||other.supportId===item.id)continue;
+    // Rugs are the one intentional floor layer; foliage uses a pot-sized collider.
+    const rugs=isRug(asset)&&isRug(bAsset);
+    if(rugs&&allowOverlap)continue;
+    if(!wall&&!rugs&&(isRug(asset)||isRug(bAsset)))continue;
+    if(!wall&&!rugs&&(!solid(asset)||!solid(bAsset)))continue;
     const b=footprint(other);
-    if(b&&intersects(a,b,wall?0:.025))return wall?'wall':'occupied';
+    if(b&&intersects(a,b,wall?0:.008))return wall?'wall':'occupied';
   }
   return null;
 }
@@ -95,7 +102,7 @@ export function movePlacement(item,x,z,items,snap,allowOverlap){
   const target=fitRoom({...item,x,z},snap);
   const steps=Math.max(1,Math.ceil(Math.hypot(target.x-item.x,target.z-item.z)/.065));
   let last=item;
-  const valid=p=>!obstruction(p,items,allowOverlap);
+  const valid=p=>{if(obstruction(p,items,allowOverlap))return false;const children=items.filter(q=>q.supportId===p.id);const others=items.filter(q=>q.id!==p.id&&q.supportId!==p.id);return children.every(q=>!obstruction(followSurface(q,p),others,allowOverlap))};
   const travel=(a,b)=>{
     const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.045));
     for(let k=1;k<=n;k++){const t=k/n;if(!valid({...b,x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}))return false;}

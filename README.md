@@ -105,3 +105,8 @@ The bundled three.js library is distributed under the MIT license; its copyright
 ### Experimental ray-traced stills
 - Added on-demand WebGL GPU path tracing (MIT-licensed three-gpu-pathtracer and three-mesh-bvh; dependency notices in `public/licenses/`). Available via Graphics & photo → Render with ray tracing. It uses the current visible room, furnishings, finishes and camera; performs multi-bounce lighting; supports progress, cancellation, downloadable PNG output and falls back to the standard capture option on unsupported devices.
 - The high-quality still renderer is separate from the interactive editor, loaded only when requested, capped at 24 light samples and 880 pixels (640 on touch-first devices) to limit memory. GPU compatibility and real iPad speed remain experimental; this is not a claim of production-quality offline path tracing.
+
+## 0.5 graphics benchmark — checkpoint 1
+- Exclusive pointer ownership replaces competing orbit and furniture drag listeners. One-finger/object drags, empty-space orbit, pinch zoom and pan are routed explicitly; canceling or losing a pointer restores the scene without camera inertia.
+- Optical magnification up to 4.6× in walkthrough and 6× in plan/cutaway, focused inspection of the selected object, and reset view. Solid furniture, lamp bases, plant pots and decor remain collision protected, including attached accessories. The former overlap toggle now applies only to optional rug layering; furniture is allowed atop rugs.
+- Exposure, glazing and scan-loading refinements. All 23 tests pass, including camera gesture lock, collision, and asset decoding.

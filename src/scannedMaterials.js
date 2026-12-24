@@ -11,14 +11,10 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
  if(variants.has(key))return variants.get(key);
  if(!sources.has(name)){
   const record={texture:null,copies:[]};
-  // A neutral, valid texture is available before asynchronous images resolve.
-  const pixel=document.createElement('canvas');pixel.width=pixel.height=1;
-  const ctx=pixel.getContext('2d');ctx.fillStyle=channel==='normal'?'#8080ff':'#ffffff';ctx.fillRect(0,0,1,1);
-  record.texture=new THREE.CanvasTexture(pixel);
-  loader.load(BASE+'scans/'+name+'.webp?v=04',loaded=>{
-   record.texture.image=loaded.image;record.texture.needsUpdate=true;
-   for(const t of record.copies)t.needsUpdate=true;
-   loaded.dispose();
+  // Use the browser's decoded image as the shared source. Do not upload a
+  // 1px placeholder and then replace its dimensions in a GPU texture.
+  record.texture=loader.load(BASE+'scans/'+name+'.webp?v=04',loaded=>{
+   for(const t of record.copies){t.image=loaded.image;t.needsUpdate=true}
    for(const fn of listeners)fn();
   },undefined,error=>console.warn('Texture unavailable',name,error));
   record.texture.colorSpace=channel==='base'?THREE.SRGBColorSpace:THREE.NoColorSpace;

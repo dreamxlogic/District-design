@@ -248,7 +248,7 @@ export function makeAsset(a,colour=a.color){
  case 'glassdiv':case 'window':{
  let fr=mat(colour,'metal'),seal=mat('#424743','flat'),glass=mat('#dcecf0','glass'),div=a.id==='panoramic'?3:a.id==='casement'?2:a.type==='glassdiv'?2:1;
  // The glazing itself is transparent and does not cast solid window-shaped shadows.
- const lite=b(g,w-.10,h-.10,.014,glass,0,h/2,0,.001);lite.castShadow=false;lite.receiveShadow=false;
+ const clear=glass.clone();clear.opacity=.055;clear.roughness=.08;const lite=b(g,w-.10,h-.10,.014,clear,0,h/2,0,.001);lite.castShadow=false;lite.receiveShadow=false;
  for(let j=0;j<=div;j++){let x=-w/2+.031+j*(w-.062)/div;b(g,.062,h,d,fr,x,h/2,0,.012);b(g,.016,h-.05,.045,seal,x+.023,h/2,d/2-.008,.003)}
  for(let y of [.033,h-.033])b(g,w,.066,d,fr,0,y,0,.012);
  if(a.id==='casement'){for(let x of [-.12,.12])b(g,.024,.13,.055,fr,x,h*.47,d/2+.02,.008)}

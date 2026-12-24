@@ -52,11 +52,11 @@ test('grid-locked movement is consistent for previously off-grid furniture',()=>
  assert.equal(moved.x,.25);
  assert.equal(moved.z,.25);
 });
-test('existing furniture overlap checks remain distinct from hard wall constraints',()=>{
+test('solid furniture never intersects, even with rug layering enabled',()=>{
  const chair=item('linden',0,0);
  const sofa=item('sonoma',0,0);
  assert.equal(P.obstruction(chair,[sofa],false),'occupied');
- assert.equal(P.obstruction(chair,[sofa],true),null);
+ assert.equal(P.obstruction(chair,[sofa],true),'occupied');
  const rug=item('wool',0,0);
  assert.equal(P.obstruction(chair,[rug],false),null);
 });
@@ -121,7 +121,7 @@ test('surface props stay on a tabletop and avoid other attached props',()=>{
  assert.ok(Math.abs(local.u)<BY_ID.atlas.w/2&&Math.abs(local.v)<BY_ID.atlas.d/2);
  const b={...a,id:'second'};
  assert.equal(P.obstruction(a,[b],false),'occupied');
- assert.equal(P.obstruction(a,[b],true),null);
+ assert.equal(P.obstruction(a,[b],true),'occupied');
 });
 test('walk camera stays inside the room and below the ceiling after extreme movement',async()=>{
  const {constrainWalk}=await import('../src/cameraBounds.js');
@@ -132,4 +132,11 @@ test('walk camera stays inside the room and below the ceiling after extreme move
   assert.ok(camera.position.y>=1.25&&camera.position.y<3);
   assert.ok(Math.abs(target.x)<=1.4&&Math.abs(target.z)<=1.85);
  }
+});
+test('lamps, pots, accessories and solids collide while furniture can rest on a rug',()=>{
+ const chair=item('linden',0,0),lamp=item('pillar',0,0),plant=item('olive',0,0),vase=item('vase',0,0),rug=item('wool',0,0);
+ for(const a of [lamp,plant,vase])assert.equal(P.obstruction(a,[chair],true),'occupied',a.asset);
+ assert.equal(P.obstruction(chair,[rug],false),null);
+ assert.equal(P.obstruction(rug,[{...rug,id:'other'}],false),'occupied');
+ assert.equal(P.obstruction(rug,[{...rug,id:'other'}],true),null);
 });
