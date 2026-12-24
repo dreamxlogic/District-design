@@ -1,3 +1,4 @@
+import {hydrangea} from './botanicals.js';
 import * as THREE from 'three';
 import { surfaceMaterial as photographicMaterial } from './scannedMaterials.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -346,19 +347,10 @@ export function makeAsset(a,colour=a.color){
  case 'mirror':ell(g,w,h,.06,mat(colour,'metal'),0,h/2,0);ell(g,w-.055,h-.06,.065,mat('#b7c8c5','metal'),0,h/2,.018);break;
  case 'vase':{
  if(a.id==='bloom'){
-  const vasePts=[new THREE.Vector2(.0,.012),new THREE.Vector2(.086,.012),new THREE.Vector2(.100,.052),new THREE.Vector2(.09,.20),new THREE.Vector2(.075,.231),new THREE.Vector2(.081,.235),new THREE.Vector2(.089,.227),new THREE.Vector2(.10,.048),new THREE.Vector2(0,.012)];
+  const vasePts=[new THREE.Vector2(.0,.0),new THREE.Vector2(.086,.0),new THREE.Vector2(.100,.052),new THREE.Vector2(.09,.20),new THREE.Vector2(.075,.231),new THREE.Vector2(.081,.235),new THREE.Vector2(.089,.227),new THREE.Vector2(.10,.048),new THREE.Vector2(0,.012)];
   const glass=mat('#b6c4b4','glass').clone();glass.opacity=.42;mesh(g,new THREE.LatheGeometry(vasePts,48),glass);cy(g,.086,.086,.115,mat('#b9c7b4','glass'),0,.09,0);
-  const rand=rng(183),green=mat('#61734b'),petals=[],leafPositions=[];
-  for(let j=0;j<9;j++){
-   const t=j*2.39996,r=j===0?0:.08+rand()*.06,x=r*Math.cos(t),z=r*Math.sin(t),yy=.41+rand()*.085;
-   rod(g,[(rand()-.5)*.08,.04,(rand()-.5)*.08],[x,yy,z],.005,green);
-   for(let k=0;k<3;k++){const az=t+k*2.09,ly=.24+k*.06;leafPositions.push([x*.65+Math.cos(az)*.07,ly,z*.65+Math.sin(az)*.07,az])}
-   for(let k=0;k<12;k++){let ang=k*2.39996,rad=.053*Math.sqrt(k/12),px=x+Math.cos(ang)*rad,pz=z+Math.sin(ang)*rad,py=yy+.043*Math.sqrt(1-k/12);for(let m=0;m<4;m++){let p=m*Math.PI/2+ang;petals.push([px+Math.cos(p)*.012,py,pz+Math.sin(p)*.012,p]);}}
-  }
-  const dummy=new THREE.Object3D(),petalMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,6),mat(colour,'flat'),petals.length);
-  petals.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(.2,a,.16);dummy.scale.set(.020,.008,.014);dummy.updateMatrix();petalMesh.setMatrixAt(i,dummy.matrix);petalMesh.setColorAt(i,new THREE.Color().setScalar(.80+rand()*.20));});g.add(petalMesh);
-  const leaves=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,7),green,leafPositions.length);
-  leafPositions.forEach(([x,y,z,a],i)=>{dummy.position.set(x,y,z);dummy.rotation.set(.24,a,.4);dummy.scale.set(.077,.013,.035);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix)});g.add(leaves);break
+  const green=mat('#506234');
+  hydrangea(g,colour,rng(183),(a,b)=>rod(g,a,b,.004,green));break
  }
 
  const pts=[new THREE.Vector2(0,0),new THREE.Vector2(.09,0),new THREE.Vector2(.125,.10),new THREE.Vector2(.13,.22),new THREE.Vector2(.085,.31),new THREE.Vector2(.055,.37),new THREE.Vector2(.058,.43),new THREE.Vector2(.042,.43),new THREE.Vector2(.04,.35)];mesh(g,new THREE.LatheGeometry(pts,64),mat(colour,'shine'));break}
