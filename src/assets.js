@@ -415,9 +415,9 @@ export function makeAsset(a,colour=a.color){
 }
 export const DEFAULT_ITEMS=[
  {id:'s1',asset:'sonoma',x:-1.03,z:-1.72,y:0,rotation:0,color:'#e4ddce'},
- {id:'s2',asset:'linden',x:1.65,z:-.68,y:0,rotation:-1.02,color:'#915734'},
+ {id:'s2',asset:'linden',x:1.53,z:-.68,y:0,rotation:-1.02,color:'#915734'},
  {id:'s3',asset:'archer',x:-.60,z:.32,y:0,rotation:0,color:'#69462d'},
- {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
+ {id:'s4',asset:'woolgrand',x:.03,z:-.18,y:0,rotation:0,color:'#d7c9b5'},
  {id:'s5',asset:'olive',x:2.52,z:-2.12,y:0,rotation:0,color:'#657050'},
  {id:'s6',asset:'arc',x:1.33,z:-2.36,y:0,rotation:.6,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},

@@ -21,7 +21,7 @@ export function requestHero(id){
   if(!HERO_IDS.has(id)||models.has(id)||pending.has(id))return;
   const task=(async()=>{
     const chunks=await Promise.all(heroParts(id).map(async file=>{
-      const response=await fetch(base+'models/'+file+'?v=514');
+      const response=await fetch(base+'models/'+file+'?v=515');
       if(!response.ok)throw new Error('HTTP '+response.status);
       return response.arrayBuffer();
     }));
@@ -64,7 +64,7 @@ function roleMaterial(role,color,original,a){
     case 'fabric_welt':return surfaceMaterial(new THREE.Color(color).multiplyScalar(.78).getStyle(),'linen',1,1,.45);
     case 'sand_stone':return surfaceMaterial('#bbaa93','stone',1,2,.44);
     case 'bark':return surfaceMaterial('#76563c','wood',2,1,.42);
-    case 'tint_leaf':return new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color).multiplyScalar(.25),side:THREE.DoubleSide,roughness:.55});
+    case 'tint_leaf':return new THREE.MeshStandardMaterial({color,emissive:new THREE.Color(color).multiplyScalar(.33),side:THREE.DoubleSide,roughness:.55});
     case 'leaf_light':return new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color('#b3b67b'),.35),side:THREE.DoubleSide,roughness:.78});
     case 'tint_metal':return new THREE.MeshStandardMaterial({color:0xb49b68,metalness:.72,roughness:.36});
     default:return original;

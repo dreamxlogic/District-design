@@ -134,6 +134,8 @@ const compositeFragment=depthCommon+`
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
+   float ditherNoise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   gl_FragColor.rgb+=(ditherNoise-.5)/255.;
  }
 `;
 export class ContactOcclusion {

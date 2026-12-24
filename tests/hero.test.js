@@ -38,3 +38,9 @@ test('all hero and CC0 scanned models decode and fit their placement envelopes',
     }
   }
 });
+test('Caspian long edge follows the stone slab instead of stretching its short axis',()=>{
+ const root=new THREE.Group();
+ root.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.39,1.2)));
+ const fitted=normalizeHero(root,BY_ID.caspian);
+ assert.ok(fitted.scale.x/fitted.scale.z>.75&&fitted.scale.x/fitted.scale.z<1.25);
+});

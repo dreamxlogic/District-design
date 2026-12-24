@@ -23,7 +23,7 @@ export function scannedTexture(kind,channel,rx=1,ry=1,rotation=0){
    // high-DPI displays. All roughness and normal detail remains scan-derived.
    if(channel==='base'&&['linen','floor','wood','plaster'].includes(kind)){
     const img=ctx.getImageData(0,0,size,size),p=img.data;
-    const center=kind==='linen'?224:kind==='floor'?210:kind==='plaster'?245:221,gain=kind==='linen'?5.8:kind==='plaster'?3.6:kind==='wood'?1.03:1.58;
+    const center=kind==='linen'?224:kind==='floor'?210:kind==='plaster'?245:221,gain=kind==='linen'?5.8:kind==='plaster'?.95:kind==='wood'?1.03:1.58;
     for(let i=0;i<p.length;i+=4)for(let c=0;c<3;c++)p[i+c]=Math.max(0,Math.min(255,center+(p[i+c]-center)*gain));
     ctx.putImageData(img,0,0);
    }

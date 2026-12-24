@@ -30,7 +30,7 @@ export class StudioScene {
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
  this.ambient=new THREE.HemisphereLight('#fff4e1','#b7c0b7',2.2);this.scene.add(this.ambient);
- this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(9.5,5.8,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
+ this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(10.9,5.55,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  // A small sampled sun disc for Ultra: independent shadow maps blend the
  // edges of cast shadows instead of adding an artificial gray blur.
  this.sunTaps=[];
@@ -71,7 +71,7 @@ export class StudioScene {
  // continuous surface prevents repetitive seams and hundreds of floor draw calls.
  this.floorSurface=new THREE.Mesh(new THREE.PlaneGeometry(w,d),surfaceMaterial('#b89472','floor',w/1.7,d/1.7,.66));
  this.floorSurface.rotation.x=-Math.PI/2;this.floorSurface.position.y=.001;this.floorSurface.receiveShadow=true;this.floorGroup.add(this.floorSurface);
- this.ceiling=box(this.arch,w,.12,d,surfaceMaterial('#c8b9a6','plaster',4,4,.055),0,h+.065,0);this.ceiling.castShadow=true;this.ceiling.receiveShadow=true;
+ this.ceiling=box(this.arch,w,.12,d,mat('#cbbfad'),0,h+.065,0);this.ceiling.castShadow=true;this.ceiling.receiveShadow=true;
  // Recessed pairs with a shadow gap, brushed trim and a warm diffuser.
  this.downlight=new THREE.MeshStandardMaterial({color:'#e4d6bc',emissive:'#ffdc9a',emissiveIntensity:1.6});
  const rim=new THREE.CylinderGeometry(.053,.053,.009,40);
@@ -85,7 +85,7 @@ export class StudioScene {
  this.trim=[];this.wallMaterials={};this.openingKey=null;
  for(const [name,def] of Object.entries(WALLS)){
   const group=new THREE.Group();group.position.set(def.x,0,def.z);group.rotation.y=def.angle;group.userData.surface=name;this.arch.add(group);this.walls.set(name,group);
-  this.wallMaterials[name]=surfaceMaterial('#d8cbbb','plaster',3,3,.10);
+  this.wallMaterials[name]=surfaceMaterial('#d8cbbb','plaster',3,3,.045);
  }
  this.rebuildWalls([]);
  }
@@ -161,7 +161,11 @@ export class StudioScene {
    else{if(l.parent)this.scene.remove(l,l.target);l.shadow.map?.dispose();l.shadow.map=null;}
   }
   this.updateSunWeights();
-  this.renderer.setPixelRatio(Math.min(profile.pixelRatio,window.devicePixelRatio||1));
+  // Supersample fine edges on lower-density panels, keeping Performance
+  // native and leaving high-DPI tablets below the existing pixel cap.
+  const density=window.devicePixelRatio||1;
+  const extra=name==='ultra'?1.45:name==='high'?1.23:1;
+  this.renderer.setPixelRatio(Math.min(profile.pixelRatio,Math.max(density,extra)));
   const size=Math.min(profile.shadow,this.renderer.capabilities.maxTextureSize);
   if(this.sun.shadow.mapSize.x!==size){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(size,size)}
   if(profile.occlusion&&!this.ao&&this.aoAvailable){
@@ -289,7 +293,7 @@ export class StudioScene {
  setFinish(state,finishes){
  const finishKey=JSON.stringify(state);if(this.finishKey===finishKey)return;this.finishKey=finishKey;this.dirty=true;
  const find=id=>finishes.find(f=>f.id===id);
- for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):surfaceMaterial('#d8cbbb','plaster',3,3,.10);}this.openingKey=null;
+ for(const [side,m]of this.walls){const f=find(state[side]?.id);this.wallMaterials[side]=f?cloneFinish(f,state[side]?.color||f.color,side==='back'?3:4,2):surfaceMaterial('#d8cbbb','plaster',3,3,.045);}this.openingKey=null;
  const floor=find(state.floor?.id);
  if(floor?.pattern==='tile'){const tile=cloneFinish(floor,state.floor.color||floor.color,SIZE.w/1.5,SIZE.d/1.5);this.floorSurface.material=tile;}
  else this.floorSurface.material=surfaceMaterial(state.floor?.color||floor?.color||'#b89472','floor',SIZE.w/1.7,SIZE.d/1.7,.66);

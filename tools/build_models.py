@@ -182,13 +182,23 @@ def barrel(w=1.02,d=.94,h=.96):
     cushion('Sculpted seat',(0,-.094,.391),(.678,.674,.184),'tint_fabric',.091,n=30,piping=True)
     cushion('Loose back pillow',(0,.166,.654),(.577,.178,.384),'tint_fabric',.088,tilt=-.16,wrinkle=.014,n=26)
 def table():
-    cyl('Rounded walnut tabletop',(0,0,.356),.675,.675,.128,'tint_wood',72)
-    cyl('Inset pedestal',(0,0,.151),.481,.446,.302,'tint_wood',64)
-    cyl('Soft bottom edge',(0,0,.029),.48,.48,.045,'tint_wood',64)
-    # Fine fluting gives the pedestal shadowed cabinetmaking detail.
-    for i in range(64):
-        a=i*2*pi/64;r=.478
-        rod('Reeded pedestal detail',(r*cos(a),r*sin(a),.032),(.448*cos(a),.448*sin(a),.295),.008,.008,'tint_wood',6)
+    # Single turned profile: undercut reveal and shaped base have no floating
+    # rods, coincident caps or impossible seams. Planar UV on lid, edge grain on sides.
+    profile=[(.446,0),(.456,.006),(.456,.017),(.472,.021),(.476,.027),(.476,.262),(.474,.27),(.459,.275),(.459,.291),(.663,.291),(.671,.294),(.675,.302),(.675,.411),(.672,.418),(.664,.42)]
+    n=160;vs=[];fs=[];uv=[]
+    for r,z in profile:
+        for k in range(n+1):
+            t=k*2*pi/n
+            vs.append((r*cos(t),r*sin(t),z));uv.append((k/n*2.3,z*.86))
+    for j in range(len(profile)-1):
+        for k in range(n):
+            i=j*(n+1)+k;fs.append((i,i+1,i+n+2,i+n+1))
+    for r,z in [profile[0],profile[-1]]:
+        start=len(vs)
+        for k in range(n):
+            t=k*2*pi/n;x=r*cos(t);y=r*sin(t);vs.append((x,y,z));uv.append((.5+.39*x,.5+.39*y))
+        face=tuple(range(start,start+n));fs.append(face if z else face[::-1])
+    mesh('Turned walnut with eased edge',vs,fs,'tint_wood',uv)
 def sideboard():
     block('Cabinet case',(0,0,.42),(1.87,.46,.62),'tint_wood',.025)
     block('Shadow plinth',(0,0,.065),(1.73,.38,.13),'frame_walnut',.018)
@@ -211,19 +221,31 @@ def tree():
     trunk=[(0,0,.46),(.035,-.02,.82),(-.036,.018,1.2),(.035,.025,1.65),(.015,.05,1.96)]
     for i in range(len(trunk)-1):rod('Olive trunk',trunk[i],trunk[i+1],.034-i*.006,.027-i*.006,'bark',11)
     vs=[];fs=[];uv=[]
-    for i in range(31):
-        t=i*2.39996;z=.94+i/31*.98;rad=.21+.24*sin(i/31*pi)
-        a=Vector((.01,.015,z-.19));b=Vector((rad*cos(t),rad*sin(t),z+.11))
-        rod('Branch',a,b,.010,.004,'bark',8)
+    def twig(a,b,base,tip):
+        vs,fs,uv=woodvs,woodfs,wooduv
+        d=(b-a).normalized();u=d.orthogonal().normalized();v=d.cross(u)
+        idx=len(vs)
+        for point,radius in [(a,base),(b,tip)]:
+            for k in range(6):
+                f=pi*k/3;vs.append(tuple(point+radius*(u*cos(f)+v*sin(f))));uv.append((k/6,0 if point==a else 1))
+        for k in range(6):
+            q=idx+k;l=idx+(k+1)%6;fs.append((q,l,l+6,q+6))
+    woodvs=[];woodfs=[];wooduv=[]
+    for i in range(46):
+        t=i*2.39996;z=.89+i/46*1.01;rad=(.20+.25*sin(i/46*pi))*(.78+.43*r())
+        lo,hi=next((a,b) for a,b in zip(trunk,trunk[1:]) if a[2]<=z-.19<=b[2])
+        a=Vector(lo).lerp(Vector(hi),(z-.19-lo[2])/(hi[2]-lo[2]));b=Vector((rad*cos(t),rad*sin(t),z+.06+r()*.16))
+        twig(a,b,.010,.004)
         for j in range(3):
             angle=t+(r()-.5)*1.65;start=a.lerp(b,.44+j*.21);end=b+Vector((.17*cos(angle),.17*sin(angle),.11+r()*.095))
-            rod('Fine shoot',start,end,.0035,.0016,'bark',6)
-            for k in range(8):
-                p=start.lerp(end,.18+k*.10);ang=angle+(-1 if k%2 else 1)*(.62+r()*.45)
+            twig(start,end,.0035,.0016)
+            for k in range(12):
+                p=start.lerp(end,.12+k*.079);ang=angle+(-1 if k%2 else 1)*(.62+r()*.45)
                 direction=Vector((cos(ang),sin(ang),.24+r()*.70)).normalized();across=Vector((-direction.y,direction.x,0)).normalized()
-                length=.090+r()*.064;width=.017+r()*.014
+                length=.104+r()*.072;width=.021+r()*.017
                 v0=len(vs);vs.extend([tuple(p),tuple(p+direction*length*.47+across*width),tuple(p+direction*length+Vector((0,0,.009))),tuple(p+direction*length*.47-across*width),tuple(p+direction*length*.47+Vector((0,0,.009)))])
                 uv.extend([(0,.5),(.5,1),(1,.5),(.5,0),(.5,.5)]);fs.extend([(v0,v0+1,v0+4),(v0+1,v0+2,v0+4),(v0+2,v0+3,v0+4),(v0+3,v0,v0+4)])
+    mesh('Connected woody shoots',woodvs,woodfs,'bark',wooduv)
     o=mesh('Olive leaves with central creases',vs,fs,'tint_leaf',uv);o.data.materials.append(M['leaf_light'])
     for p in o.data.polygons:p.material_index=1 if (p.index//4)%5==0 else 0
 def export(name,fn):
