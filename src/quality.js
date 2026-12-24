@@ -1,3 +1,4 @@
+import {GroundLight,groundShader} from './groundLight.js';
 import * as THREE from 'three';
 
 export const QUALITY_PROFILES=Object.freeze({
@@ -76,6 +77,9 @@ const compositeFragment=depthCommon+`
  uniform sampler2D colorTexture;
  uniform sampler2D aoTexture;
  uniform vec2 aoResolution;
+ uniform mat4 projection;
+ uniform float orthographic;
+ ${groundShader}
  float ddEdgeLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
  vec3 antiAlias(vec2 uv){
    vec2 px=1./resolution;
@@ -93,7 +97,13 @@ const compositeFragment=depthCommon+`
  void main(){
    vec3 color=antiAlias(vUv);
    if(texture2D(depthTexture,vUv).r<.99995){
-     float z=positionAt(vUv).z;
+     vec3 pos=positionAt(vUv);
+     float z=pos.z;
+     vec3 world=(viewToRoom*vec4(pos,1.)).xyz;
+     if(world.y>=-.002 && world.y<.046){
+       if(abs(world.y-.001)<.0015 && orthographic<.5 && sampleCount>20.)color=floorReflection(pos,color);
+       color*=groundShade(world);
+     }
      float sum=0.,weight=0.;
      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
        vec2 uv=clamp(vUv+vec2(float(x),float(y))/aoResolution,vec2(.001),vec2(.999));
@@ -101,8 +111,10 @@ const compositeFragment=depthCommon+`
        float w=exp(-dz/max(.015,abs(z)*.008))*(x==0&&y==0?3.:1.);
        sum+=texture2D(aoTexture,uv).r*w;weight+=w;
      }
-     color*=1.-clamp(sum/max(.0001,weight)*.84,0.,.49);
+     color*=1.-clamp(sum/max(.0001,weight)*1.22,0.,.62);
    }
+   color*=vec3(1.055,1.,.953);
+   color*=1.-.19*dot(vUv-.5,vUv-.5);
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -111,7 +123,7 @@ const compositeFragment=depthCommon+`
 export class ContactOcclusion {
  constructor(renderer){
   if(!renderer.extensions.has('EXT_color_buffer_float'))throw Error('Float render target unavailable');
-  this.renderer=renderer;
+  this.renderer=renderer;this.ground=new GroundLight();
   this.target=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:true,stencilBuffer:false});
   this.target.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
   this.target.depthTexture.minFilter=this.target.depthTexture.magFilter=THREE.NearestFilter;
@@ -121,7 +133,7 @@ export class ContactOcclusion {
   this.uniforms={depthTexture:{value:this.target.depthTexture},inverseProjection:{value:new THREE.Matrix4()},projection:{value:new THREE.Matrix4()},resolution:{value:new THREE.Vector2(1,1)},orthographic:{value:0},sampleCount:{value:16}};
   this.aoMaterial=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:aoFragment,depthTest:false,depthWrite:false,toneMapped:false,uniforms:this.uniforms});
   this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:compositeFragment,depthTest:false,depthWrite:false,toneMapped:true,uniforms:{...this.uniforms,
-   colorTexture:{value:this.target.texture},aoTexture:{value:this.aoTarget.texture},aoResolution:{value:new THREE.Vector2(1,1)}
+   viewToRoom:{value:new THREE.Matrix4()},underside:{value:this.ground.target.depthTexture},colorTexture:{value:this.target.texture},aoTexture:{value:this.aoTarget.texture},aoResolution:{value:new THREE.Vector2(1,1)}
   }});
   this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material);this.quad.frustumCulled=false;this.scene.add(this.quad);
  }
@@ -131,6 +143,8 @@ export class ContactOcclusion {
   this.uniforms.resolution.value.copy(size);this.material.uniforms.aoResolution.value.set(w,h);
  }
  render(scene,camera,ultra=false){
+  if(this.renderer.shadowMap.needsUpdate||!this.groundReady){this.ground.capture(this.renderer,scene);this.groundReady=true}
+  camera.updateMatrixWorld();this.material.uniforms.viewToRoom.value.copy(camera.matrixWorld);
   this.resize();this.uniforms.sampleCount.value=ultra?24:16;
   this.uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse);
   this.uniforms.projection.value.copy(camera.projectionMatrix);
@@ -139,5 +153,5 @@ export class ContactOcclusion {
   this.quad.material=this.aoMaterial;this.renderer.setRenderTarget(this.aoTarget);this.renderer.render(this.scene,this.camera);
   this.quad.material=this.material;this.renderer.setRenderTarget(null);this.renderer.render(this.scene,this.camera);
  }
- dispose(){this.target.dispose();this.aoTarget.dispose();this.quad.geometry.dispose();this.material.dispose();this.aoMaterial.dispose()}
+ dispose(){this.ground.dispose();this.target.dispose();this.aoTarget.dispose();this.quad.geometry.dispose();this.material.dispose();this.aoMaterial.dispose()}
 }

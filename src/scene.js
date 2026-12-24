@@ -29,7 +29,7 @@ export class StudioScene {
  this.camera=new THREE.PerspectiveCamera(47,1,.05,100);this.controls=null;this.cameraMode='walk';
  this.root=new THREE.Group();this.scene.add(this.root);
  this.ambient=new THREE.HemisphereLight('#fff4e1','#b7c0b7',2.2);this.scene.add(this.ambient);
- this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(6.4,6.0,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
+ this.sun=new THREE.DirectionalLight('#ffe7ce',3.45);this.sun.position.set(8.2,5.45,-9.5);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.camera.left=-6.7;this.sun.shadow.camera.right=6.7;this.sun.shadow.camera.top=6.7;this.sun.shadow.camera.bottom=-6.7;this.sun.shadow.camera.near=.5;this.sun.shadow.camera.far=27;this.sun.shadow.normalBias=.006;this.sun.shadow.bias=-.00012;this.sun.shadow.radius=3.1;this.sun.target.position.set(0,0,0);this.scene.add(this.sun,this.sun.target);
  // A small sampled sun disc for Ultra: independent shadow maps blend the
  // edges of cast shadows instead of adding an artificial gray blur.
  this.sunTaps=[];
@@ -45,7 +45,7 @@ export class StudioScene {
  photographs.lighting.then(hdr=>{const pmrem=new THREE.PMREMGenerator(this.renderer);const map=pmrem.fromEquirectangular(hdr);pmrem.dispose();this.rawHDR=hdr;this.reflectionMap?.dispose();this.reflectionMap=map;this.scene.environment=map.texture;this.scene.environmentRotation.y=.35;this.photographicLight=true;this.setTime(this.daylight,this.lampsOn);}).catch(e=>console.warn('Using original sky lighting',e));
  photographs.backdrop.then(texture=>{this.photoSky=texture;for(const obj of this.outside.userData.fallbackScenery)obj.visible=false;this.applyBackdrop();this.dirty=true}).catch(e=>console.warn('Using original city view',e));
  this.objects=new Map();this.contacts=new Map();this.itemData=[];this.ray=new THREE.Raycaster();this.ndc=new THREE.Vector2();this.selectedId=null;this.drag=null;this.pointerMap=new Map();this.gesture='idle';this.snap=false;this.allowOverlap=false;this.mode='Furnish';this.finishSurface='back';
- this.floorGroup=new THREE.Group();this.root.add(this.floorGroup);this.walls=new Map();this.arch=new THREE.Group();this.root.add(this.arch);this._makeRoom();this._makeGrid();this._makeContactTexture();
+ this.floorGroup=new THREE.Group();this.floorGroup.userData.skipGround=true;this.root.add(this.floorGroup);this.walls=new Map();this.arch=new THREE.Group();this.root.add(this.arch);this._makeRoom();this._makeGrid();this._makeContactTexture();
  this.selectedHelper=null;this.setCamera('walk',true);
  this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);this.resize();
  const canvas=this.renderer.domElement;
@@ -140,7 +140,7 @@ export class StudioScene {
  }
  setSnap(value){this.snap=!!value;this.grid.visible=this.snap&&Boolean(this.drag);this.dirty=true}
  resize(){
- let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(63+(1-Math.min(1,w/h))*31,63,82);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
+ let w=Math.max(1,this.container.clientWidth),h=Math.max(1,this.container.clientHeight);this.renderer.setSize(w,h,false);this.dirty=true;if(this.camera.isPerspectiveCamera){this.camera.aspect=w/h;this.camera.fov=THREE.MathUtils.clamp(2*Math.atan(.565/(w/h))*180/Math.PI,44,78);this.camera.updateProjectionMatrix()}else{let ratio=w/h,scale=this.cameraMode==='overhead'?Math.max(8.25,10.1/ratio):Math.max(8.1,10.8/ratio);this.camera.left=-scale*ratio/2;this.camera.right=scale*ratio/2;this.camera.top=scale/2;this.camera.bottom=-scale/2;this.camera.updateProjectionMatrix()}
  }
  setQuality(value){
   const name=validQuality(value),profile=QUALITY_PROFILES[name];this.quality=name;
@@ -198,7 +198,7 @@ export class StudioScene {
  if(mode==='overhead'){camera.position.set(0,14,.001);camera.up.set(0,0,-1)}
  else if(mode==='iso'){camera.position.set(10,10,11)}
  else{camera.position.set(9,8,10)}
- }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(.82,1.47,3.14)}
+ }else{camera=new THREE.PerspectiveCamera(60,1,.05,100);camera.position.set(-.98,1.15,3.22)}
  this.camera=camera;this.controls=new CameraRig(camera,mode,()=>this.container.clientHeight,()=>{this.dirty=true});this.controls.update();this.resize();
  this.applyWallVisibility();this.outside.visible=mode==='walk';this.ceiling.visible=mode==='walk';this.applyBackdrop();
  if(!initial)this.handlers.onCamera?.(mode)
@@ -210,21 +210,25 @@ export class StudioScene {
  applyBackdrop(){
   const f=this.daylight/100;
   if(this.photoSky&&this.cameraMode==='walk'){
-   this.scene.background=this.photoSky;this.scene.backgroundRotation.set(0,2.4,0);this.scene.backgroundIntensity=.28+f*.78;
+   this.scene.background=this.photoSky;this.scene.backgroundRotation.set(0,2.4,0);this.scene.backgroundIntensity=.38+f*2.65;
   }else{
    this.scene.background=new THREE.Color('#737a8d').lerp(new THREE.Color('#cbdceb'),f);this.scene.backgroundIntensity=1;this.scene.backgroundRotation.set(0,0,0);
   }
  }
- updateSunWeights(){const f=this.daylight/100,total=.06+f*3.8,n=this.quality==='ultra'?4:1;
+ updateSunWeights(){const f=this.daylight/100,total=.06+f*4.65,n=this.quality==='ultra'?4:1;
   this.sun.intensity=total/n;for(const l of this.sunTaps)l.intensity=n>1?total/n:0;
+ }
+ lightShade(obj){
+  obj.traverse(o=>{if(o.material?.userData.shade)o.material.emissiveIntensity=this.lampsOn?.46:0});
  }
  setTime(value,lamps=true){
   this.shadowDirty=true;this.daylight=Number(value);let f=this.daylight/100;
   this.updateSunWeights();this.ambient.intensity=.11+f*.15;this.fill.intensity=.08+f*.12;
-  this.scene.environmentIntensity=this.photographicLight?.12+f*.39:.16+f*.34;
-  this.lampsOn=lamps;this.warmLight.intensity=0;
+  this.scene.environmentIntensity=this.photographicLight?.12+f*.32:.16+f*.34;
+  this.lampsOn=lamps;
+  for(const obj of this.objects.values())this.lightShade(obj);this.warmLight.intensity=0;
   for(const light of this.fixtureLights.values())light.intensity=lamps?light.userData.power*(1.25-.5*f):0;
-  for(const light of this.windowLights.values())light.intensity=.05+f*2.1;
+  for(const light of this.windowLights.values())light.intensity=.05+f*3.9;
   this.applyBackdrop();this.renderer.toneMappingExposure=1.04;this.dirty=true
  }
  setItems(items){this.shadowDirty=true;
@@ -232,17 +236,17 @@ export class StudioScene {
  let ids=new Set(items.map(i=>i.id));
  for(let [id,o] of this.objects)if(!ids.has(id)){this.root.remove(o);this.objects.delete(id);const contact=this.contacts.get(id);if(contact){this.root.remove(contact);contact.geometry.dispose();contact.material.dispose();this.contacts.delete(id)}const l=this.fixtureLights.get(id);if(l){this.scene.remove(l);this.fixtureLights.delete(id)}}
  for(const item of items){let a=BY_ID[item.asset];if(!a)continue;let obj=this.objects.get(item.id);
- if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset||heroLoaded(a.id)&&!obj.userData.hero){if(obj)this.root.remove(obj);obj=makeDisplayAsset(a,item.color);obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
+ if(!obj||obj.userData.color!==item.color||obj.userData.asset!==item.asset||heroLoaded(a.id)&&!obj.userData.hero){if(obj)this.root.remove(obj);obj=makeDisplayAsset(a,item.color);obj.userData.skipGround=a.type==="rug";obj.userData.entityId=item.id;obj.userData.color=item.color;obj.userData.asset=item.asset;setShadows(obj);this.root.add(obj);this.objects.set(item.id,obj);}
  obj.position.set(item.x,renderY(item,items),item.z);obj.rotation.y=item.rotation||0;this.updateContact(item);
- if(a.mode==='Lighting'){
-  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?5:a.type==='pendant'?12:a.type==='tablelamp'?3.6:6;this.scene.add(light);this.fixtureLights.set(item.id,light)}
-  light.position.set(item.x+(a.type==='arclamp'?.8*Math.cos(item.rotation||0):0),renderY(item,items)+(a.type==='pendant'?.19:a.h*.77),item.z-(a.type==='arclamp'?.8*Math.sin(item.rotation||0):0));
+ if(a.mode==='Lighting'){this.lightShade(obj);
+  let light=this.fixtureLights.get(item.id);if(!light){light=new THREE.PointLight('#ffcf94',this.lampsOn?5:0,4.5,2);light.userData.power=a.type==='sconce'?5:a.type==='pendant'?12:a.type==='tablelamp'?1.65:4.6;this.scene.add(light);this.fixtureLights.set(item.id,light)}
+  light.position.set(item.x+(a.type==='arclamp'?1.02*Math.cos(item.rotation||0):0),renderY(item,items)+(a.type==='pendant'?.19:a.type==='arclamp'?1.80:a.type==='tablelamp'?.344:a.h*.77),item.z-(a.type==='arclamp'?1.02*Math.sin(item.rotation||0):0));
  }}
  // Every installed opening becomes its own broad, directional daylight source.
  const windows=items.filter(i=>i.wall&&(BY_ID[i.asset].type==='window'||i.asset==='frenchdoor'));
  for(const [id,l] of this.windowLights)if(!windows.some(i=>i.id===id)){this.scene.remove(l);this.windowLights.delete(id)}
  for(const i of windows){const a=BY_ID[i.asset];let l=this.windowLights.get(i.id);
-  if(!l){l=new THREE.RectAreaLight('#e4efff',.05+this.daylight/100*2.1);this.windowLights.set(i.id,l);this.scene.add(l)}
+  if(!l){l=new THREE.RectAreaLight('#e4efff',.05+this.daylight/100*3.9);this.windowLights.set(i.id,l);this.scene.add(l)}
   l.width=Math.max(.1,a.w-.12);l.height=Math.max(.1,a.h-.12);
   const n=new THREE.Vector3(Math.sin(i.rotation||0),0,Math.cos(i.rotation||0));
   l.position.set(i.x+n.x*.06,i.y+a.h/2,i.z+n.z*.06);l.lookAt(l.position.clone().add(n));
@@ -341,7 +345,7 @@ export class StudioScene {
  this.drag.current=next;this.shadowDirty=true;
  const previewItems=this.itemData.map(i=>i.id===next.id?next:i.supportId===next.id?followSurface(i,next):i);
  const changed=a.type==='rug'?previewItems:previewItems.filter(q=>q.id===next.id||q.supportId===next.id);
- for(const q of changed){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);const l=this.fixtureLights.get(q.id),a=BY_ID[q.asset];if(l)l.position.set(q.x+(a.type==='arclamp'?.8*Math.cos(q.rotation||0):0),renderY(q,previewItems)+(a.type==='pendant'?.19:a.h*.77),q.z-(a.type==='arclamp'?.8*Math.sin(q.rotation||0):0));}
+ for(const q of changed){const obj=this.objects.get(q.id);if(obj){obj.position.set(q.x,renderY(q,previewItems),q.z);obj.rotation.y=q.rotation||0;}this.updateContact(q,previewItems);const l=this.fixtureLights.get(q.id),a=BY_ID[q.asset];if(l)l.position.set(q.x+(a.type==='arclamp'?1.02*Math.cos(q.rotation||0):0),renderY(q,previewItems)+(a.type==='pendant'?.19:a.type==='arclamp'?1.80:a.type==='tablelamp'?.344:a.h*.77),q.z-(a.type==='arclamp'?1.02*Math.sin(q.rotation||0):0));}
  for(const q of changed.filter(i=>i.supportId)){const obj=this.objects.get(q.id);if(obj){obj.position.y=meshContactY(q,previewItems,this.objects);this.updateContact(q,previewItems)}}
  if(isOpening(a))this.rebuildWalls(this.itemData.map(i=>i.id===next.id?next:i));
  if(this.selectedHelper)this.selectedHelper.update();this.dirty=true;

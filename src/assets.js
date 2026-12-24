@@ -290,6 +290,7 @@ export function makeAsset(a,colour=a.color){
  }else{rod(g,[0,.068,0],[0,1.66,0],.016,metal)}
  const bottom=.265,top=.225,hh=.32;
  const shade=cloth.clone();shade.side=THREE.DoubleSide;shade.roughness=.92;
+ shade.emissive.set('#ffce87');shade.emissiveIntensity=.46;shade.userData.shade=true;
  const shell=mesh(g,new THREE.CylinderGeometry(top,bottom,hh,100,10,true),shade,sx,sy,0);
  const lining=mat('#faf1df','fabric').clone();lining.side=THREE.BackSide;
  mesh(g,new THREE.CylinderGeometry(top-.003,bottom-.003,hh-.005,80,2,true),lining,sx,sy,0);
@@ -307,6 +308,7 @@ export function makeAsset(a,colour=a.color){
  const collar=mat('#b49a66','metal');cy(g,.034,.038,.025,collar,0,.313,0);
  const dome=new THREE.SphereGeometry(.209,96,32,0,Math.PI*2,0,Math.PI*.53);
  const shade=mat('#eaddc6','fabric').clone();shade.side=THREE.DoubleSide;
+ shade.emissive.set('#ffce87');shade.emissiveIntensity=.46;shade.userData.shade=true;
  const top=mesh(g,dome,shade,0,.335,0);top.scale.y=.80;
  const rim=mesh(g,new THREE.TorusGeometry(.208,.0035,8,96),collar,0,.314,0);rim.rotation.x=Math.PI/2;
  ell(g,.084,.095,.084,new THREE.MeshPhysicalMaterial({color:'#fff0c9',emissive:'#ffcb7d',emissiveIntensity:.18,roughness:.4}),0,.36,0);
@@ -340,7 +342,7 @@ export function makeAsset(a,colour=a.color){
  const yy=brush()*300,xx=brush()*256;c.globalAlpha=.05+brush()*.19;
  c.fillStyle=yy<150?['#efe6d6','#c9bda4','#ded1bb'][k%3]:['#778069','#ece0c7',colour,'#aaa58c'][k%4];
  c.fillRect(xx,yy,3+brush()*48,1+brush()*8)
- }c.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(g,new THREE.PlaneGeometry(w-.055,h-.055),new THREE.MeshBasicMaterial({map:t}),0,h/2,.03);break}
+ }c.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(g,new THREE.PlaneGeometry(w-.055,h-.055),new THREE.MeshStandardMaterial({map:t,roughness:.91}),0,h/2,.03);break}
  case 'mirror':ell(g,w,h,.06,mat(colour,'metal'),0,h/2,0);ell(g,w-.055,h-.06,.065,mat('#b7c8c5','metal'),0,h/2,.018);break;
  case 'vase':{
  if(a.id==='bloom'){
@@ -396,7 +398,12 @@ export function makeAsset(a,colour=a.color){
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i;indices.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
- const drape=typeof window!=='undefined'?photographicMaterial(colour,'linen',1,1,.60).clone():upholstery.clone();drape.side=THREE.DoubleSide;mesh(g,geo,drape);
+ const drape=typeof window!=='undefined'?photographicMaterial(colour,'linen',1,1,.60).clone():upholstery.clone();drape.side=THREE.DoubleSide;
+ const tones=[];for(let i=0;i<vertices.length;i+=3){
+  const ridge=THREE.MathUtils.clamp(.78+vertices[i+2]*3.5,.5,1.);
+  tones.push(ridge,ridge*.98,ridge*.95);
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));drape.vertexColors=true;mesh(g,geo,drape);
  const stitch=mat(new THREE.Color(colour).multiplyScalar(.86).getStyle(),'fabric');
  for(let edge of [0,nx]){let pts=[];for(let j=0;j<=ny;j++){const k=(j*(nx+1)+edge)*3;pts.push(new THREE.Vector3(...vertices.slice(k,k+3)))}mesh(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),ny,.0029,5,false),stitch)}
  rod(g,[-w/2-.06,h,.005],[w/2+.06,h,.005],.012,mat('#9c886e','metal'));
@@ -418,8 +425,8 @@ export const DEFAULT_ITEMS=[
  {id:'s2',asset:'linden',x:1.83,z:-.68,y:0,rotation:-.6,color:'#915734'},
  {id:'s3',asset:'archer',x:-.60,z:.32,y:0,rotation:0,color:'#69462d'},
  {id:'s4',asset:'woolgrand',x:-.04,z:.02,y:0,rotation:0,color:'#d7c9b5'},
- {id:'s5',asset:'olive',x:2.92,z:-2.42,y:0,rotation:0,color:'#657050'},
- {id:'s6',asset:'arc',x:1.25,z:-2.30,y:0,rotation:.65,color:'#34332d'},
+ {id:'s5',asset:'olive',x:2.34,z:-2.04,y:0,rotation:0,color:'#657050'},
+ {id:'s6',asset:'arc',x:1.18,z:-2.43,y:0,rotation:.98,color:'#34332d'},
  {id:'s7',asset:'bento',x:-1.22,z:-3.12,y:0,rotation:0,color:'#825738'},
  {id:'s8',asset:'abstract',x:-1.11,z:-3.43,y:1.36,rotation:0,color:'#657050'},
  {id:'s9',asset:'bloom',x:-.72,z:.17,y:.43,rotation:0,color:'#e7dfc4'},
